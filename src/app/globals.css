@@ -213,6 +213,88 @@ h2 {
   animation: nfc-ring 1100ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
 }
 
+/* ---------- Feature playground phone ---------- */
+
+/* Screens cross-fade in place; the phone box never changes size, so switching causes no shift. */
+.phone-layer {
+  opacity: 0;
+  transform: translate3d(0, 6px, 0);
+  transition:
+    opacity 200ms ease-in,
+    transform 240ms ease-in;
+}
+.phone-layer[data-active="true"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 260ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms,
+    transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms;
+}
+
+.phone-prompt,
+.phone-toast {
+  opacity: 0;
+  transform: translate3d(0, -8px, 0);
+  transition:
+    opacity 200ms ease-in,
+    transform 240ms ease-in;
+}
+.phone-toast {
+  transform: translate3d(0, 8px, 0);
+}
+.phone-prompt[data-visible="true"],
+.phone-toast[data-visible="true"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.phone-mini-card {
+  transition: transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.phone-mini-card[data-near="true"] {
+  transform: translate3d(0, -14px, 0) scale(1.04);
+}
+
+@keyframes phone-progress {
+  from {
+    transform: scaleX(0.04);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.phone-progress {
+  animation: phone-progress 750ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+
+/* The phone is designed at 300 px wide; on short viewports it zooms down so it fits under the
+   navbar (and, on small screens, the sticky selector and storefront bar). zoom keeps text crisp. */
+@media (max-height: 880px) {
+  .phone-fit {
+    zoom: 0.92;
+  }
+}
+@media (max-height: 800px) {
+  .phone-fit {
+    zoom: 0.86;
+  }
+}
+/* Below 1024 px the sticky selector and storefront bar also take height, so the phone stays
+   fully visible between them when the selector brings it into view. */
+@media (max-width: 1023.98px) and (max-height: 920px) {
+  .phone-fit {
+    zoom: 0.84;
+  }
+}
+@media (max-width: 1023.98px) and (max-height: 780px) {
+  .phone-fit {
+    zoom: 0.8;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

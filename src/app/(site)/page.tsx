@@ -1,7 +1,8 @@
 import { PcbDivider } from "@/components/layout/pcb-divider";
 import { MobileStickyBar } from "@/components/layout/mobile-sticky-bar";
 import { Hero } from "@/components/landing/hero";
-import { HardwareStub, PlaygroundStub, PricingStub } from "@/components/landing/section-stubs";
+import { PlaygroundSection } from "@/components/landing/playground/playground-section";
+import { HardwareStub, PricingStub } from "@/components/landing/section-stubs";
 import { Container } from "@/components/ui/container";
 
 export default function HomePage() {
@@ -16,7 +17,7 @@ export default function HomePage() {
         <Container>
           <PcbDivider align="center" />
         </Container>
-        <PlaygroundStub />
+        <PlaygroundSection />
         <Container>
           <PcbDivider align="right" />
         </Container>

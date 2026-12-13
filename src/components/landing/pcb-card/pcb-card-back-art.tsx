@@ -10,6 +10,7 @@ import {
   circlePath,
   roundedRectPath,
 } from "./geometry";
+import { decorativeQrCells } from "./decorative-qr";
 import { CardDefs, HoleWall, NfcGlyph, SILKSCREEN } from "./pcb-card-common";
 
 const P = "vlb";
@@ -23,28 +24,7 @@ const BACK_TITLE = `Mặt sau thẻ VagaLab: logo VagaLab.vn, hướng dẫn ch�
 
 const QR = { x: 572, y: 176, size: 196, modules: 25 } as const;
 
-/**
- * Deterministic decorative QR-like pattern: real finder and timing patterns, pseudo-random data.
- * It is deliberately not a valid code, so the illustration can never be scanned to a live URL.
- */
-function qrModules(): { x: number; y: number }[] {
-  const n = QR.modules;
-  const cells: { x: number; y: number }[] = [];
-  const inFinder = (x: number, y: number) => (x < 8 && y < 8) || (x >= n - 8 && y < 8) || (x < 8 && y >= n - 8);
-  const inLogo = (x: number, y: number) => x >= 9 && x <= 15 && y >= 9 && y <= 15;
-  let seed = 0x2f6b;
-  for (let y = 0; y < n; y++) {
-    for (let x = 0; x < n; x++) {
-      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-      if (inFinder(x, y) || inLogo(x, y)) continue;
-      const timing = (x === 6 || y === 6) && (x + y) % 2 === 0;
-      if (timing || (seed >> 16) % 100 < 47) cells.push({ x, y });
-    }
-  }
-  return cells;
-}
-
-const QR_CELLS = qrModules();
+const QR_CELLS = decorativeQrCells({ modules: QR.modules, seed: 0x2f6b, plate: { start: 9, end: 16 } });
 
 function Finder({ x, y, m }: { x: number; y: number; m: number }) {
   return (

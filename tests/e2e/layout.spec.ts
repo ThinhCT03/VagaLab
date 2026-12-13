@@ -76,6 +76,22 @@ test.describe("responsive storefront layout", () => {
         await expect(stickyBar).toBeHidden();
       }
 
+      // Feature playground: phone and controls sit side by side or stacked, never on top of each other,
+      // and every feature tab is a full touch target.
+      const phone = await box(page.getByTestId("playground-phone"));
+      const panel = await box(page.getByRole("tabpanel"));
+      expect(overlaps(phone, panel), "playground phone overlaps its controls").toBe(false);
+      expect(phone.x, "phone starts on screen").toBeGreaterThanOrEqual(0);
+      expect(phone.x + phone.width, "phone ends on screen").toBeLessThanOrEqual(size.width);
+      const tabs = page.getByRole("tab");
+      await expect(tabs).toHaveCount(4);
+      for (const t of await tabs.all()) {
+        const b = await box(t);
+        expect(b.height, "feature tab height").toBeGreaterThanOrEqual(44);
+        expect(b.width, "feature tab width").toBeGreaterThanOrEqual(44);
+        expect(b.x + b.width, "feature tab on screen").toBeLessThanOrEqual(size.width);
+      }
+
       // Product callouts, where shown, stay on screen and never collide with each other.
       const callouts = page.locator("[data-callout]:visible");
       const labels = await Promise.all((await callouts.all()).map((c) => box(c)));

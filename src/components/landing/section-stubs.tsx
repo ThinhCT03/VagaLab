@@ -29,13 +29,6 @@ const ACRYLIC = [
   { key: "Mặt sau", value: "Không che mã QR và Card ID" },
 ] as const;
 
-const MODES = [
-  { key: "Link nhanh", value: "Mở thẳng portfolio, mạng xã hội hoặc trang dự án." },
-  { key: "Danh thiếp số", value: "Tên, vai trò, tối đa năm liên kết và nút lưu danh bạ." },
-  { key: "VietQR", value: "Tùy chọn nhận chuyển khoản, tắt cho tới khi được kiểm tra." },
-  { key: "Báo mất", value: "Tạm ẩn nội dung, chỉ hiện lời nhắn và nút gọi cho chủ thẻ." },
-] as const;
-
 export function HardwareStub() {
   return (
     <Section id={SECTION_IDS.hardware} index="01" label="Phần cứng" title="Bo mạch thật, cỡ thẻ ngân hàng.">
@@ -58,20 +51,6 @@ export function HardwareStub() {
           <SpecPlate caption="Thông số dự kiến · chưa phải bản vẽ sản xuất" rows={CARD_SPECS} />
           <SpecPlate caption="Bộ mica bảo vệ · phụ kiện tùy chọn" rows={ACRYLIC} />
         </div>
-      </div>
-    </Section>
-  );
-}
-
-export function PlaygroundStub() {
-  return (
-    <Section id={SECTION_IDS.playground} index="02" label="Tính năng" title="Một đường dẫn, bốn cách dùng.">
-      <div className="mt-8 grid gap-10 lg:grid-cols-12">
-        <p className="max-w-xl text-[17px] lg:col-span-5">
-          Chọn cách chiếc thẻ phản hồi khi được chạm và đổi lại bất cứ lúc nào. Bản xem thử tương tác cho từng chế độ đang
-          được hoàn thiện.
-        </p>
-        <SpecPlate caption="Chế độ dự kiến" rows={MODES} className="lg:col-span-6 lg:col-start-7" />
       </div>
     </Section>
   );

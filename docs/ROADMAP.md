@@ -1,17 +1,20 @@
 # Development roadmap and release gates
 
-As of 2026-12-13 slice 1 is verified locally and slice 2A (identity, layout, interactive hero) is done. Continue with slice 2B. A checkbox means verified work. Record evidence and remaining blockers with each completed slice.
+As of 2026-12-13 slice 1 is verified locally, and slices 2A, the Signature card redesign and 2B (feature playground) are done. Continue with slice 2C. A checkbox means verified work. Record evidence and remaining blockers with each completed slice.
 
 - [x] **0 · Planning** — Product scope, market comparison, architecture, API, data model, security decisions, design tokens and hardware test plan documented. Actual demand and runtime readiness remain unverified.
 - [x] **1 · Foundation and feasibility** — Preserve existing docs. Scaffold Next static export, TypeScript, npm scripts, Worker entry, local D1 and separate test environments. Prove asset routing, a synthetic Worker response, local schema and matching Node/Worker crypto fixture. Build and preview locally. Record deployment assumptions. Verified locally 2026-12-13; see the slice 1 handoff below and [the architecture record](ARCHITECTURE.md#slice-1-implementation-record-and-deployment-assumptions). Staging crypto timing remains open.
-- [ ] **2 · Showcase** — Implement shared shell, interactive PCB, four previews, pilot pricing and inquiry fallback. Test reduced motion and 360–1280 px. No live sales links until verified.
-  - [x] **2A · Identity, layout and hero** — Verified locally 2026-12-13; see the slice 2A handoff below.
-  - [ ] **2B · Showcase sections** — Four mode previews, hardware section, pilot pricing, FAQ and inquiry fallback.
+- [ ] **2 · Showcase** — Storefront and static pages, delivered in four parts. Test reduced motion and 360–1440 px. No live sales links until verified. Mark slice 2 complete when 2C and 2D are verified.
+  - [x] **2A · Brand identity and interactive hero** — Shared shell, primitives, hero and simulated NFC tap. Verified locally 2026-12-13; see the slice 2A handoff below.
+  - [x] **Signature card hardware and pricing redesign** — Signature NFC Card art, `#hardware` and the Basic/Pro/Business target pricing from config. Verified locally 2026-12-13; see the concept update below.
+  - [x] **2B · Interactive feature playground** — `#playground`: Danh thiếp số, Chuyển hướng, Chuyển khoản and Báo mất on a simulated phone, client-side only, using the API field limits. Verified locally 2026-12-13; see the slice 2B handoff below.
+  - [ ] **2C · FAQ, contact and inquiry** — FAQ (placement, LED and batteries, care, updating the link, PIN loss), the “Nhận tin khi mở bán” state, copyable inquiry text (short SKU, quantity, campaign code, never a PIN) and Zalo/Messenger links from config once verified. Hide unconfigured channels.
+  - [ ] **2D · Supporting pages** — Static content for `/docs` (tap position, system prompt, QR fallback, first activation, PIN change, safe handover), `/b2b` (mockup marked “Minh họa”, copyable quantity/format/branding/date inquiry) and a `/privacy` draft whose operator details stay visibly unfilled. No legal, MOQ, lead-time or customer claims.
 - [ ] **3 · Data and issuance** — Migrations, synthetic batch generation, duplicate handling, first login fixtures, rehearsed recovery and protected print handoff. No production batch before release checks.
 - [ ] **4 · Authentication** — Verification, throttling, session restore, logout, PIN rotation, origin checks. Test separate owners and concurrent requests, expiry and leading zeroes.
 - [ ] **5 · First working tag** — Unclaimed → login → consent → activate → 302 → update → wipe → setup. Test QR and NFC on a disposable unit, ensure no stale reads, cross-card writes or lingering sessions.
 - [ ] **6 · Bio and Lost** — Profile, vCard, optional offline VietQR, emergency call and restoration. Test stale subresources, blocked links, copy failure and lost phone removal.
-- [ ] **7 · Supporting pages** — Guides, B2B inquiries, privacy, service terms, reporting and suspension. Verify each claim against actual hardware, operator policies and processors.
+- [ ] **7 · Supporting pages: policies and verification** — Builds on the 2D content. Service terms, reporting and suspension, verified operator and processor details in privacy, and real B2B inquiry handling. Verify each claim on every supporting page against actual hardware, operator policies and processors.
 - [ ] **8 · Pilot release** — Execute the checks below, then run the [market experiment](MARKET.md). Record costs, outcomes and keep/change decisions before scaling.
 
 ## Acceptance tests for release
@@ -101,6 +104,23 @@ Slice 2A concept update, 2026-12-13 · The owner chose the Signature Series conc
   - Owner decisions recorded in SPEC (pricing tiers), MARKET (economics), HARDWARE (LED wording, card targets) and DESIGN_SYSTEM.
   - `tests/unit/schema.test.ts` now ignores CRLF line endings, which git introduced on checkout.
 - **Remaining for 2B.** The playground previews, copyable inquiry text, FAQ and the `/docs`, `/b2b` and `/privacy` content. Hardware and pricing are no longer stubs.
+
+Slice 2B handoff, 2026-12-13 · Interactive feature playground. Local only, fictional data, no deployment. Worker, D1 schema, `_headers` and CSP unchanged; the Worker dry-run bundle is still 8.93 KiB.
+
+- **Built.**
+  - `#playground` (“Một tấm thẻ. Nhiều cách kết nối.”) replaces the stub: Danh thiếp số, Chuyển hướng, Chuyển khoản and Báo mất on a CSS phone, all labelled as planned Basic features.
+  - `src/components/landing/playground/`: server section, client island, pure reducer (`playground-state.ts`), fictional data (`demo-data.ts`, reserved `.example` domains), WAI-ARIA tablist (sticky below 1024 px), per-feature controls, `PhoneFrame` and four presentational screens.
+  - `shared/bio-limits.ts` holds the API Bio limits counted in NFC code points; `pcb-card/decorative-qr.ts` is shared by the card rear and the VietQR screen.
+  - Profile name and role edit live with counters and reset; redirect runs lock screen → NFC prompt → card URL → destination; VietQR copy and the Lost call are simulated; Lost hides and restores the profile.
+  - No storage, cookies, requests, clipboard writes, `tel:` links or navigation. Reduced motion shows results immediately.
+- **Results.**
+  - `npm run typecheck`, `npm run lint`, `npm run build` and `npm run worker:check` pass.
+  - `npm test`: Node 100/100 (adds `playground-state` and `bio-limits`) and workerd 19/19.
+  - `npm run test:e2e`: 84 passed and 10 skipped by design (viewport sweep and the small-screen sticky test run in one project). New `playground.spec.ts` covers switching, keyboard roving focus, profile edits, limits and reset, redirect, simulated copy without clipboard access, Lost toggle and restore, no links or forms, no storage or non-GET requests, the sticky selector and reduced motion. The layout sweep now also checks phone/controls overlap and tab targets at all eight widths.
+  - Verified in Chrome against the restarted `localhost:8787` preview at 390 and 1440 px: stylesheet and all assets 200, no console errors, no overflow, every feature works.
+- **Visual review.** `tests/visual/playground.spec.ts` writes `artifacts/screenshots/slice-2b/` (gitignored). Review passes fixed: uneven two-line mobile tab labels, an orphaned caption word, a repeated Lost note, empty mock pages, the name footer touching the save button, an empty lock screen (now a mini card that moves on tap), single-column tablet layout (now controls and phone side by side from 768 px) and the phone hidden under the storefront bar on phones.
+- **Known limitations.** Demo screens are illustrations of the planned Worker pages, not the pages themselves. The phone scales with CSS `zoom` (supported in current browsers). The decorative QR only resembles a code. Not checked: real devices, in-app browsers, Safari, Firefox, screen readers and measured contrast.
+- **Next item.** 2C · FAQ, contact and inquiry; then 2D · Supporting pages. Slice 6 should reuse `shared/bio-limits.ts` and mirror the screen hierarchy.
 
 For each slice note date, changed files, commands run, results, unresolved risks and the next unchecked item. After scaffolding, run typecheck, lint, tests, production build and Worker dry run. Run integrated browser tests for changed routes. Never mark unrun checks as passing.
 
