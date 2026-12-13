@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     default: "VagaLab",
     template: "%s · VagaLab",
   },
-  description: "Móc khóa và danh thiếp PCB Art NFC. Trang đang trong giai đoạn phát triển.",
+  description: "VagaLab Signature NFC Card: thẻ NFC PCB Art đen mờ, ENIG và LED amber. Trang đang trong giai đoạn phát triển.",
 };
 
 export const viewport: Viewport = {

@@ -10,13 +10,31 @@ This is a prototype plan. The bill of materials, LED brightness, read distance, 
 | [ST25DV04K](https://www.st.com/en/nfc/st25dv04k.html) | ST lists the older part as NRND | Keep as historical reference. Avoid a new production dependency. |
 | [ST25DV04KC](https://www.st.com/en/nfc/st25dv04kc.html) | Active Type 5, ISO 15693, energy harvesting output | Prototype the LED variant and compare read reliability with LED load enabled and disabled. |
 
-Target 13.56 MHz, matte black FR4 and ENIG artwork. Treat 1.6 mm, protective coating and acrylic as prototype variables. Compare each shape with its final ring or wallet, enclosure and printed QR. Check PCB edges, attachment strength, readability, abrasion and fit. Do not advertise water resistance, universal compatibility or guaranteed illumination. An LED flicker is not evidence of a completed read.
+Target 13.56 MHz, matte black FR4 and ENIG artwork. Treat protective coating and acrylic as prototype variables. Compare the card with its acrylic sandwich, keyring and printed QR. Check PCB edges, attachment strength, readability, abrasion and fit. Do not advertise water resistance or universal compatibility. An LED flicker is not evidence of a completed read.
+
+**LED wording (owner decision, 13/12/2026).** The site may present the amber LED as a feature: it lights from the NFC field's RF energy, without a battery. Do not quote brightness, read range or that it lights on every phone until the pilot protocol below measures them.
+
+## Signature card, Rev 1.0 concept
+
+Design targets from the Signature Series concept slides. They are not a fabrication drawing or tolerance set.
+
+| Item | Target |
+| --- | --- |
+| PCB | FR4, 2 layers, 1.6 mm, matte black solder mask |
+| Outline | 85.6 × 54 mm (ID-1), R3 mm corners |
+| Holes | 4 × Ø2.2 mm NPTH for the acrylic sandwich, 1 × Ø5–6 mm NPTH keyring hole (top-left on the front) |
+| Finish | ENIG only on pads and exposed copper artwork. Natural FR4 edge, no edge plating |
+| Front | VagaLab logo and “TAP. CONNECT. SHARE.”, PCB Art traces, NFC touch zone, IC and passives, amber LED. Components face up |
+| Back | Tap and QR instructions, management URL, per-card QR to `vagalab.vn/t/{cardId}` and the Card ID. Shared Gerber; QR and ID are marked per card after PCB fabrication. The PIN is never printed on the PCB; it ships on the activation insert |
+| Acrylic (optional) | Clear 1 mm front and back plates, nylon M2 screws and spacers, removable. Total about 4–5 mm before screw heads. Clear the LED and IC; keep QR and Card ID visible; limit metal near the antenna |
+
+The slides show the Card ID as `VG7X92A`; the platform format in [API](API.md) is six characters (for example `8X92AZ`). Use the API format on hardware.
 
 ## Pilot protocol
 
 1. Test at least three finished samples per proposed shape on two NFC-capable iPhone generations and three Android models from different price ranges. Include a non-NFC phone for QR. Record model, OS, case, sample revision and test conditions.
 2. For each sample and NFC device, do ten independent approaches with screen awake and unlocked, first bare then with an ordinary case. Separate trials to clear repeat-read suppression. Record notification within two seconds, LED visible under stated light, correct link after user confirmation, and network time separately.
-3. Proposed pilot threshold per combination is at least 9/10 prompt successes and 10/10 correct destinations on successful reads. For LED claims also require at least 9/10 visible flashes. Stop on any wrong destination. Repeat weak combinations with load disabled. Redesign or disclose exclusions and retest before advertising.
+3. Proposed pilot threshold per combination is at least 9/10 prompt successes and 10/10 correct destinations on successful reads. For quantitative LED claims (brightness, range, per-phone behaviour) also require at least 9/10 visible flashes. Stop on any wrong destination. Repeat weak combinations with load disabled. Redesign or disclose exclusions and retest before advertising.
 4. Scan the actual printed QR after assembly in two lighting conditions. Require correct resolution on every test phone. Check legibility after ordinary handling. If NFC fails, QR must still work without an app installation.
 5. Use test cards to verify activation, a link change, Lost on/off and wipe from a second phone. Test offline messaging separately. Publish a compatibility list from measurements.
 

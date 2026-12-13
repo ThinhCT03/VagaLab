@@ -43,8 +43,10 @@ test.describe("responsive storefront layout", () => {
 
       const heading = await box(page.getByRole("heading", { level: 1 }));
       const stage = await box(page.getByTestId("product-stage"));
+      // The card itself: the stage adds transparent room for callouts, which mobile pulls in with negative margins.
+      const card = await box(page.getByTestId("product-trigger"));
       const cta = await box(page.getByTestId("tap-cta"));
-      expect(overlaps(heading, stage), "headline overlaps product").toBe(false);
+      expect(overlaps(heading, card), "headline overlaps product").toBe(false);
       expect(overlaps(cta, stage), "CTA overlaps product").toBe(false);
       expect(overlaps(heading, cta), "headline overlaps CTA").toBe(false);
 
@@ -73,24 +75,48 @@ test.describe("responsive storefront layout", () => {
       } else {
         await expect(stickyBar).toBeHidden();
       }
+
+      // Product callouts, where shown, stay on screen and never collide with each other.
+      const callouts = page.locator("[data-callout]:visible");
+      const labels = await Promise.all((await callouts.all()).map((c) => box(c)));
+      for (const [i, a] of labels.entries()) {
+        expect(a.x, `callout ${i + 1} starts on screen`).toBeGreaterThanOrEqual(0);
+        expect(a.x + a.width, `callout ${i + 1} ends on screen`).toBeLessThanOrEqual(size.width);
+        for (const b of labels.slice(i + 1)) expect(overlaps(a, b), `callout ${i + 1} overlaps another`).toBe(false);
+      }
     });
   }
 
   test("layout stays stable while the page loads", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.addInitScript(() => {
-      const w = window as unknown as { __cls: number };
+      type Shift = PerformanceEntry & {
+        value: number;
+        hadRecentInput: boolean;
+        sources?: { node?: Node; previousRect: DOMRectReadOnly; currentRect: DOMRectReadOnly }[];
+      };
+      const w = window as unknown as { __cls: number; __shifts: string[] };
       w.__cls = 0;
+      w.__shifts = [];
       new PerformanceObserver((list) => {
-        for (const entry of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) {
-          if (!entry.hadRecentInput) w.__cls += entry.value;
+        for (const entry of list.getEntries() as Shift[]) {
+          if (entry.hadRecentInput) continue;
+          w.__cls += entry.value;
+          for (const s of entry.sources ?? []) {
+            const el = s.node instanceof Element ? s.node : s.node?.parentElement;
+            const name = el ? `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}.${String(el.className).slice(0, 40)}` : "?";
+            w.__shifts.push(`${entry.value.toFixed(3)} ${name} y ${Math.round(s.previousRect.y)}→${Math.round(s.currentRect.y)}`);
+          }
         }
       }).observe({ type: "layout-shift", buffered: true });
     });
     await ready(page);
     await page.waitForTimeout(1000);
-    const cls = await page.evaluate(() => (window as unknown as { __cls: number }).__cls);
-    expect(cls).toBeLessThan(0.05);
+    const { cls, shifts } = await page.evaluate(() => {
+      const w = window as unknown as { __cls: number; __shifts: string[] };
+      return { cls: w.__cls, shifts: w.__shifts };
+    });
+    expect(cls, `layout shifts:\n${shifts.join("\n")}`).toBeLessThan(0.05);
   });
 });
 
@@ -119,7 +145,7 @@ test.describe("mobile menu and keyboard access", () => {
     await clickPrimaryNav(page, "Bảng giá");
     await expect(page.getByRole("dialog", { name: "Menu chính" })).toBeHidden();
     await expect(page).toHaveURL(/#pricing$/);
-    await expect(page.getByRole("heading", { level: 2, name: "Chưa mở bán." })).toBeInViewport();
+    await expect(page.getByRole("heading", { level: 2, name: "Một phần cứng, nhiều cấp dịch vụ." })).toBeInViewport();
   });
 
   test("skip link is first in tab order and focus is visible", async ({ page }) => {
@@ -142,7 +168,7 @@ test.describe("desktop navigation", () => {
     await ready(page);
     await clickPrimaryNav(page, "Phần cứng");
     await expect(page).toHaveURL(/#hardware$/);
-    await expect(page.getByRole("heading", { level: 2, name: "Phần cứng đang ở giai đoạn mẫu thử." })).toBeInViewport();
+    await expect(page.getByRole("heading", { level: 2, name: "Bo mạch thật, cỡ thẻ ngân hàng." })).toBeInViewport();
     await clickPrimaryNav(page, "Doanh nghiệp");
     await expect(page).toHaveURL(/\/b2b$/);
     await expect(page.getByRole("banner").getByRole("link", { name: "Doanh nghiệp" })).toHaveAttribute("aria-current", "page");

@@ -92,6 +92,16 @@ Slice 2A handoff, 2026-12-13 · Local only, synthetic content, no deployment. Wo
 
   Then mark slice 2 complete.
 
+Slice 2A concept update, 2026-12-13 · The owner chose the Signature Series concept slides (Rev 1.0) as the product direction. Local only, no deployment. Worker, D1 schema, `_headers` and CSP unchanged.
+
+- **Changed.**
+  - The product is the VagaLab Signature NFC Card (85.6 × 54 mm). `pcb-keychain/` is replaced by `pcb-card/`: front art in the hero, rear art (instructions, decorative non-scannable QR, Card ID `8X92AZ`) in `#hardware`.
+  - New brand symbol (winged V and diamond) in the navbar, footer, favicon and card art. Slogan “Tap. Connect. Share.”.
+  - `#hardware` shows the Rev 1.0 targets and the optional acrylic sandwich. `#pricing` shows Basic 149.000đ, Pro 99.000đ/năm and Business 99.000–149.000đ/thẻ/năm from `public-config.ts`, as targets with sales closed.
+  - Owner decisions recorded in SPEC (pricing tiers), MARKET (economics), HARDWARE (LED wording, card targets) and DESIGN_SYSTEM.
+  - `tests/unit/schema.test.ts` now ignores CRLF line endings, which git introduced on checkout.
+- **Remaining for 2B.** The playground previews, copyable inquiry text, FAQ and the `/docs`, `/b2b` and `/privacy` content. Hardware and pricing are no longer stubs.
+
 For each slice note date, changed files, commands run, results, unresolved risks and the next unchecked item. After scaffolding, run typecheck, lint, tests, production build and Worker dry run. Run integrated browser tests for changed routes. Never mark unrun checks as passing.
 
 First Claude prompt suggestion:

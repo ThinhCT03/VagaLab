@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useReducer, type Rea
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { initialSimState, isLedLit, phaseDuration, simReducer, type SimState } from "./nfc-simulation";
-import { ANCHORS, project } from "./pcb-keychain/geometry";
+import { ANCHORS, PRESENTATION_FORESHORTEN, PRESENTATION_ROTATION_DEG, project } from "./pcb-card/geometry";
 
 /** Fictitious public ID from docs/API.md. The simulation never navigates or contacts a server. */
 export const DEMO_TAP_URL = "vagalab.vn/t/8X92AZ";
@@ -58,7 +58,7 @@ export function TapButton({ className }: { className?: string }) {
 }
 
 const LED = project(ANCHORS.led);
-const FIELD = project(ANCHORS.antennaCenter);
+const FIELD = project(ANCHORS.nfc);
 
 type ProductStageProps = {
   art: ReactNode;
@@ -73,7 +73,7 @@ export function ProductStage({ art, annotations, className }: ProductStageProps)
 
   return (
     <div className={cn("sim-stage @container relative", className)} data-testid="product-stage">
-      <div className="sim-board absolute inset-0">{art}</div>
+      <div className="sim-board pointer-events-none absolute inset-0">{art}</div>
 
       {annotations}
 
@@ -85,23 +85,27 @@ export function ProductStage({ art, annotations, className }: ProductStageProps)
         className="sim-led pointer-events-none absolute block"
         style={{ left: `${LED.left}%`, top: `${LED.top}%` }}
       >
-        <span className="absolute top-0 left-0 block size-[46cqw] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,120,60,0.20)_0%,rgba(255,77,45,0.08)_38%,transparent_70%)]" />
-        <span className="absolute top-0 left-0 block size-[13cqw] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,214,150,0.95)_0%,rgba(255,140,64,0.65)_22%,rgba(255,77,45,0.22)_52%,transparent_72%)] mix-blend-screen" />
-        <span className="absolute top-0 left-0 block size-[2.2cqw] -translate-x-1/2 -translate-y-1/2 rounded-[1px] bg-[#fff1d6]" />
+        <span className="absolute top-0 left-0 block size-[34cqw] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,170,70,0.22)_0%,rgba(255,130,40,0.08)_38%,transparent_70%)]" />
+        <span className="absolute top-0 left-0 block size-[9cqw] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,226,160,0.95)_0%,rgba(255,170,70,0.7)_24%,rgba(255,120,40,0.22)_54%,transparent_72%)] mix-blend-screen" />
+        <span className="absolute top-0 left-0 block h-[0.9cqw] w-[1.4cqw] -translate-x-1/2 -translate-y-1/2 rounded-[1px] bg-[#fff3da]" />
       </span>
 
-      {/* NFC field rings around the antenna, restarted on every tap via the cycle key. */}
+      {/* NFC field rings spreading from the touch zone, restarted on every tap via the cycle key. */}
       {showRings ? (
         <span
           key={state.cycle}
           aria-hidden="true"
           className="pointer-events-none absolute block"
-          style={{ left: `${FIELD.left}%`, top: `${FIELD.top}%`, transform: "rotate(-9deg) scaleY(0.94)" }}
+          style={{
+            left: `${FIELD.left}%`,
+            top: `${FIELD.top}%`,
+            transform: `rotate(${PRESENTATION_ROTATION_DEG}deg) scaleY(${PRESENTATION_FORESHORTEN})`,
+          }}
         >
           {[0, 160, 320].map((delay) => (
             <span
               key={delay}
-              className="sim-ring absolute top-0 left-0 block size-[78cqw] rounded-full border border-accent-gold/60"
+              className="sim-ring absolute top-0 left-0 block size-[36cqw] rounded-[22%] border border-accent-gold/60"
               style={{ animationDelay: `${delay}ms` }}
             />
           ))}
@@ -136,10 +140,10 @@ export function ProductStage({ art, annotations, className }: ProductStageProps)
       <button
         type="button"
         onClick={trigger}
-        aria-label="Chạm vào móc khóa để thử NFC (mô phỏng)"
+        aria-label="Chạm vào thẻ để thử NFC (mô phỏng)"
         aria-describedby="nfc-sim-note"
         data-testid="product-trigger"
-        className="sim-trigger absolute inset-[8%_14%_6%_14%] cursor-pointer rounded-[28px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-gold"
+        className="sim-trigger absolute inset-[14%_8%_15%_8%] cursor-pointer rounded-[24px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-gold"
       />
     </div>
   );

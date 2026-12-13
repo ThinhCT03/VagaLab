@@ -25,13 +25,75 @@ export function parseChannelUrl(channel: ContactChannel, raw: string | undefined
   return url.toString();
 }
 
+export type PriceTier = {
+  id: "basic" | "pro" | "business";
+  name: string;
+  /** Whole VND. A range is shown as "min–max". */
+  price: number | { min: number; max: number };
+  unit: string;
+  /** Short availability tag, e.g. the planned launch year. */
+  availability: string;
+  features: readonly string[];
+  footnote?: string;
+  emphasis?: boolean;
+};
+
 export type PublicConfig = {
   contact: Record<ContactChannel, string | null>;
   /** Purchasing stays disabled until hardware, economics and service terms pass (docs/ROADMAP.md). */
   salesEnabled: false;
-  /** LED illumination claims stay disabled until measured (docs/HARDWARE.md). */
-  ledClaimsEnabled: false;
+  /**
+   * The amber LED may be described as lighting from RF energy without a battery: owner decision of
+   * 13/12/2026 (docs/HARDWARE.md). Brightness and read range are still never quoted.
+   */
+  ledClaimsEnabled: true;
+  /** Target prices from the Signature Series business model (docs/SPEC.md, docs/MARKET.md). */
+  pricing: {
+    status: string;
+    note: string;
+    tiers: readonly PriceTier[];
+  };
 };
+
+export const PRICING: PublicConfig["pricing"] = {
+  status: "Giá mục tiêu · chưa mở bán",
+  note: "Giá mục tiêu cần kiểm chứng. Pro là tùy chọn; hết hạn Pro, chức năng Basic vẫn hoạt động. Bộ mica bảo vệ là phụ kiện tùy chọn, giá công bố sau.",
+  tiers: [
+    {
+      id: "basic",
+      name: "Basic",
+      price: 149_000,
+      unit: "Thanh toán một lần, gồm thẻ",
+      availability: "2027",
+      features: ["NFC + LED, QR dự phòng", "Đổi link miễn phí", "Bio cơ bản & vCard", "VietQR", "Chế độ báo mất", "Quản lý thẻ"],
+    },
+    {
+      id: "pro",
+      name: "Pro",
+      price: 99_000,
+      unit: "VNĐ/năm, chưa gồm thẻ",
+      availability: "2027",
+      emphasis: true,
+      features: ["Toàn bộ Basic", "Hồ sơ Premium", "Smart Rules", "Bảng thống kê", "Lead Capture nâng cao", "Xuất dữ liệu CSV"],
+    },
+    {
+      id: "business",
+      name: "Business",
+      price: { min: 99_000, max: 149_000 },
+      unit: "VNĐ/thẻ/năm, chưa gồm thẻ",
+      availability: "Tương lai",
+      features: ["Nhận diện thương hiệu doanh nghiệp", "Trang quản trị", "Quản lý nhóm", "Cập nhật hàng loạt", "Xuất dữ liệu & CRM"],
+      footnote: "Chưa thuộc kế hoạch 2027.",
+    },
+  ],
+};
+
+const vnd = new Intl.NumberFormat("vi-VN");
+
+/** "149.000đ", or "99.000–149.000đ" for a range. */
+export function formatPrice(price: PriceTier["price"]): string {
+  return typeof price === "number" ? `${vnd.format(price)}đ` : `${vnd.format(price.min)}–${vnd.format(price.max)}đ`;
+}
 
 export const publicConfig: PublicConfig = {
   contact: {
@@ -39,7 +101,8 @@ export const publicConfig: PublicConfig = {
     messenger: parseChannelUrl("messenger", process.env.NEXT_PUBLIC_MESSENGER_URL),
   },
   salesEnabled: false,
-  ledClaimsEnabled: false,
+  ledClaimsEnabled: true,
+  pricing: PRICING,
 };
 
 export function hasAnyContactChannel(config: PublicConfig = publicConfig): boolean {

@@ -15,8 +15,9 @@ export function Footer() {
             <Link href="/" aria-label="VagaLab, về trang chủ" className="inline-flex h-11 items-center">
               <BrandMark />
             </Link>
+            <p className="mono-label mt-3 text-accent-gold">Tap. Connect. Share.</p>
             <p className="mt-3 text-[15px]">
-              Studio phần cứng độc lập tại Việt Nam. Thiết kế phụ kiện PCB Art với NFC và mã QR.
+              Công nghệ mang bản sắc. Studio R&amp;D micro-hardware và PCB Art độc lập tại Việt Nam.
             </p>
           </div>
           {FOOTER_GROUPS.map((group) => (

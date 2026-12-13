@@ -1,6 +1,6 @@
 # VagaLab.vn
 
-Bộ tài liệu khởi tạo dự án móc khóa và danh thiếp PCB Art NFC · 13/12/2026. Đã có khung dự án Slice 1 chạy local (Next static export, Worker, D1 local, dữ liệu giả). Chưa có hạ tầng staging hoặc production.
+Bộ tài liệu khởi tạo dự án VagaLab Signature NFC Card, thẻ NFC PCB Art · 13/12/2026. Đã có khung dự án Slice 1 chạy local (Next static export, Worker, D1 local, dữ liệu giả). Chưa có hạ tầng staging hoặc production.
 
 Chạy local: `npm ci`, `npm run dev-vars:init` (tạo `.dev.vars` với khóa ngẫu nhiên), `npm run db:local`, `npm run build`, `npm run preview` rồi mở http://localhost:8787.
 

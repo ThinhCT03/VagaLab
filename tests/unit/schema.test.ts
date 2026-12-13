@@ -30,7 +30,8 @@ function freshDb(): DatabaseSync {
 
 describe("migration 0001", () => {
   it("is identical to the reference SQL in docs/DATABASE.md", () => {
-    expect(stripComments(migrationSql)).toBe(referenceSql().trim());
+    // Line endings are not schema: git may check either file out with CRLF on Windows.
+    expect(stripComments(migrationSql)).toBe(referenceSql().replace(/\r\n/g, "\n").trim());
   });
 
   it("applies on in-memory SQLite and enforces core constraints", () => {

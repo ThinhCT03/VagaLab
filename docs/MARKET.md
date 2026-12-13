@@ -4,9 +4,9 @@ Ngày đối chiếu 13/12/2026 · Nghiên cứu tại bàn từ trang bán hàn
 
 ## Quyết định cho lô thử
 
-Ưu tiên móc khóa PCB cho người hay giới thiệu dự án tại meetup, hội chợ sáng tạo và sự kiện công nghệ. Quay một cảnh thật cho thấy cùng một chiếc móc khóa mở portfolio A, chủ thẻ đổi link trên điện thoại rồi chạm lại mở portfolio B. Quay cả mặt QR. Cảnh đó chứng minh lợi ích của dịch vụ ngay cả khi LED khó thấy ngoài trời.
+Sản phẩm đầu tiên là VagaLab Signature NFC Card: PCB đen mờ cỡ thẻ ngân hàng, có lỗ móc khóa. Ưu tiên người hay giới thiệu dự án tại meetup, hội chợ sáng tạo và sự kiện công nghệ. Quay một cảnh thật cho thấy cùng một chiếc thẻ mở portfolio A, chủ thẻ đổi link trên điện thoại rồi chạm lại mở portfolio B. Quay cả mặt sau có QR. Cảnh đó chứng minh lợi ích của dịch vụ ngay cả khi LED khó thấy ngoài trời.
 
-Thẻ ví dùng chung phần mềm nhưng có thiết kế anten và chi phí riêng. Mở đăng ký quan tâm song song, chỉ mở bán từng mẫu sau khi mẫu đó đạt kiểm tra. Với B2B, thử một lô có logo cho ban tổ chức và diễn giả, bàn giao từng mã riêng. Hoãn quản trị tập trung tới khi có khách cần phân quyền và thu hồi thẻ.
+Bộ mica bảo vệ là phụ kiện tùy chọn, giữ PCB trần là SKU tiêu chuẩn. Mở đăng ký quan tâm song song, chỉ mở bán sau khi mẫu đạt kiểm tra. Với B2B, thử một lô có logo cho ban tổ chức và diễn giả, bàn giao từng mã riêng. Hoãn quản trị tập trung tới khi có khách cần phân quyền và thu hồi thẻ.
 
 ## Khách đang có những lựa chọn nào?
 
@@ -24,15 +24,17 @@ Sản phẩm 149.000đ cao hơn 50.000đ, tương đương khoảng 50,5% so v�
 
 ## Đề xuất gói và giới hạn chi phí
 
+Mô hình “một phần cứng, nhiều cấp dịch vụ” theo quyết định ngày 13/12/2026. Giá là mục tiêu cần kiểm chứng. Basic và Pro dự kiến triển khai năm 2027; Business là định hướng mở rộng, chưa mở bán. Pro là tùy chọn: hết hạn Pro, chức năng Basic vẫn hoạt động.
+
 Đơn vị VND. Dùng thử mục tiêu lãi đóng góp 40% trước chi phí cố định. Tạm giả định doanh thu thuần bằng giá hiển thị, khách trả phí vận chuyển. Thay bằng doanh thu sau chiết khấu, hoàn tiền và thuế phải loại trừ khi có số thực.
 
-| Gói thử | Giá | Tổng biến phí tối đa/đơn | Lãi đóng góp tối thiểu/đơn |
+| Gói | Giá | Tổng biến phí tối đa | Lãi đóng góp tối thiểu |
 | --- | ---: | ---: | ---: |
-| Một chiếc | 149.000 | 89.400 | 59.600 |
-| Hai chiếc | 249.000 | 149.400 | 99.600 |
-| Khắc tên, phần tăng thêm mỗi chiếc | 50.000 | 30.000 | 20.000 |
+| Basic, trả một lần, gồm thẻ | 149.000 | 89.400/đơn | 59.600/đơn |
+| Pro, theo năm, chưa gồm thẻ | 99.000 | 59.400/thẻ/năm | 39.600/thẻ/năm |
+| Business, theo thẻ/năm, chưa gồm thẻ | 99.000–149.000 | Chưa tính | Chưa tính |
 
-Combo tiết kiệm 49.000đ so với hai chiếc lẻ nhưng chỉ còn 74.700đ biến phí bình quân mỗi chiếc. Ví dụ giả định 80.000đ/chiếc và 8.000đ đóng đơn khiến lãi đóng góp đơn lẻ đạt 40,9%, combo chỉ còn 32,5%. Khi ấy cần giảm chi phí, tăng giá hoặc tạm ẩn combo. Tránh gắn nhãn “phổ biến nhất” khi chưa có dữ liệu.
+Biến phí Pro gồm lưu trữ, phí thanh toán, hỗ trợ và phần chi phí phát triển tính cho mỗi năm dịch vụ. So sánh Pro với [NFC Card](https://nfccard.vn/bang-gia) theo cùng thời hạn dịch vụ, không so với giá một thẻ. Mua đôi và khắc tên không còn trong bảng giá; chỉ thêm lại khi có báo giá sản xuất. Tránh gắn nhãn “phổ biến nhất” khi chưa có dữ liệu.
 
 **Phiếu lấy giá** · Xin ít nhất hai báo giá cùng cấu hình ở 10, 50, 100 chiếc cho từng kiểu. Ghi phiên bản PCB, lớp ENIG, IC, LED, lắp ráp, vỏ, khắc/in QR, vòng móc, vận chuyển đầu vào, phí làm mẫu, tỷ lệ lỗi và thời gian giao. Tính giá vốn phần cứng bằng tổng biến phí sản xuất lô chia số chiếc đạt kiểm tra. Cộng công nạp/kiểm, thẻ PIN, bao gói, phí thu hộ, trợ giá vận chuyển, hàng hoàn, dự phòng bảo hành, hỗ trợ và chi phí tìm khách. Phân bổ chi phí dịch vụ theo thời hạn đã hứa, tránh tính hai lần.
 
@@ -42,7 +44,7 @@ Combo tiết kiệm 49.000đ so với hai chiếc lẻ nhưng chỉ còn 74.700�
 
 1. **Ngày 1–3** · Quan sát 5 người thường chia sẻ portfolio và 5 người mua quà. Hỏi lần gần nhất họ chia sẻ thông tin, họ dùng gì và chi bao nhiêu. Cho tự chạm, quét QR, kích hoạt và đổi link. Ghi bước bị vướng, không ghi PIN. So sánh lựa chọn với sản phẩm 99.000đ và phương án không mua.
 2. **Ngày 4–7** · Thử hai video cùng giá, cùng kênh và thời lượng. A mở bằng quá trình làm PCB, B mở bằng đổi portfolio. Dùng mã ngắn A/B trong lời nhắn sao chép được. Tách lượt mở trang, bấm liên hệ, tin nhắn, đơn xác nhận, đơn giao thành công và đơn hoàn. Mở chat chưa phải đơn. Nếu chưa đủ điều kiện bán, chỉ ghi nhu cầu và giữ riêng dữ liệu đó.
-3. **Ngày 8–14** · Giữ nội dung tốt hơn, thử đề nghị mua lẻ và mua đôi. Tách kết quả theo mẫu và phí vận chuyển. Phỏng vấn 3 đơn vị tổ chức sự kiện về số lượng, hạn giao, chi phí in logo và nhu cầu tái sử dụng. Xin duyệt mẫu trước báo giá lô.
+3. **Ngày 8–14** · Giữ nội dung tốt hơn, thử đề nghị Basic và hỏi mức quan tâm tới Pro theo năm. Tách kết quả theo mẫu và phí vận chuyển. Phỏng vấn 3 đơn vị tổ chức sự kiện về số lượng, hạn giao, chi phí in logo và nhu cầu tái sử dụng. Xin duyệt mẫu trước báo giá lô.
 4. **Quyết định** · Mốc thăm dò cho mỗi video là 100 lượt mở trang hợp lệ, ít nhất 5 cuộc trò chuyện có hỏi mua, giá hoặc giao hàng. Chỉ cân nhắc tăng lô khi có ít nhất 10 đơn giao thành công tổng cộng, đạt mục tiêu lãi thực tế và ít nhất 8/10 người thử tự đổi link trong 2 phút. Đợi đủ thời gian giao/đổi trả. Mẫu nhỏ chỉ định hướng, thiếu dữ liệu thì kéo dài thử nghiệm.
 
 | Ngày | Mã/kênh | Mẫu, giá, phí giao | Mở trang | Bấm chat | Hỏi mua | Xác nhận | Đã giao | Hoàn | Chi phí kênh | Lãi thực |
