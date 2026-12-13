@@ -33,7 +33,8 @@ The card has a keyring hole, so it also hangs on a key or lanyard. An acrylic sa
 
 | Current state | Action | Result |
 | --- | --- | --- |
-| New | Provision unique ID and PIN | UNCLAIMED, empty |
+| New | Provision unique ID and PIN in a batch | PROVISIONED (operator lifecycle), UNCLAIMED, empty, not reachable |
+| PROVISIONED | Batch reconciled, unit passes QA, operator issues it | ISSUED, UNCLAIMED: the setup flow becomes reachable |
 | UNCLAIMED | Save valid destination and consent | ACTIVE |
 | ACTIVE | Replace destination | ACTIVE, exactly one of REDIRECT or BIO |
 | ACTIVE | Enable Lost with recovery phone | LOST, previous destination retained privately |
@@ -44,12 +45,14 @@ The card has a keyring hole, so it also hangs on a key or lanyard. An acrylic sa
 
 All other transitions fail. Reject destination edits during LOST. A separate administrative suspension prevents public resolution and owner publication regardless of state. Allow login, logout, PIN change and wipe while suspended. Wipe cannot lift suspension.
 
+The owner states above apply only to ISSUED cards. The operator lifecycle (PROVISIONED, QUARANTINED, ISSUED, RETIRED; see [DATABASE](DATABASE.md#operator-lifecycle-and-manufacturing-records)) is separate: a card that is not ISSUED resolves to the generic 404 and refuses login exactly like an unknown ID. Retirement is permanent: it wipes the card, makes every PIN fail, ends sessions and keeps the ID reserved forever, so a returned, defective or compromised card is replaced by a new card with a new ID and the owner copies their configuration across. Wipe (owner, card stays usable), suspension (operator, reversible) and retirement (operator, final) stay distinct actions.
+
 ## Boundaries
 
 - Bio supports a display name, optional role and short bio, up to five labeled HTTPS links, a downloadable vCard and optional VietQR. Use initials for the avatar. vCard includes name, role and public links only.
 - VietQR is a public receiving aid. Require separate opt-in, show the exact bank and account for confirmation, generate locally and advise checking the recipient in the banking app. Do not collect amounts, banking credentials, confirmations or payment histories.
 - “Lượt mở” counts successful active and lost GET resolutions on a best-effort basis. QR, NFC, shared links, repeat opens and some bots are indistinguishable. No unique visitor or physical tap claims.
 - Target pricing (owner decision, 13/12/2026, from the Signature Series business model) has three tiers on one PCB: **Basic** 149.000đ once, card included, with NFC + LED, QR fallback, free link changes, basic Bio and vCard, VietQR, Lost mode and card management; **Pro** 99.000đ/year, card not included, adding a premium profile, Smart Rules, an analytics dashboard, advanced lead capture and CSV export; **Business** 99.000–149.000đ per card per year, a later direction for corporate branding, an admin dashboard, team management, bulk updates and CRM export. Basic and Pro are planned for 2027. Pro is optional and Basic keeps working when Pro lapses. Prices are targets to validate. Pro and Business features are planned, not part of the current build, and the deferral list below still governs Phase 1. Price and availability live in one config (`src/lib/public-config.ts`). Distinguish a quote from a confirmed order. Retail and corporate inquiries use Zalo or Messenger. No cart or checkout.
-- Inquiry messages are built only from fixed choices (product SKU, quantity 1–20, acrylic interest and an optional `?ma=` campaign code of up to 8 letters or digits) and copied by the visitor, who sends them personally. They never contain free text, a PIN, a card ID or contact details. The site does not store, send or subscribe anything, and with no verified channel it shows status text only. Orders above 20 cards go to `/b2b`.
+- Inquiry messages are built only from fixed choices (product SKU, quantity 1–20, acrylic interest and an optional `?ma=` campaign code that must match the `CAMPAIGN_CODES` allowlist in public config, case-insensitively; any other value is ignored) and copied by the visitor, who sends them personally. They never contain free text, a PIN, a card ID or contact details. The site does not store, send or subscribe anything, and with no verified channel it shows status text only. Orders above 20 cards go to `/b2b`, whose composer uses the same rules with an estimated quantity (1–10 000), purpose, format, branding wishes, time frame and acrylic interest. It never includes the brand name typed into the card preview. A bulk card inquiry is a hardware request, separate from the planned Business subscription.
 - Defer GPS, Wi-Fi credentials, image uploads, shop links without verified destinations, team management, detailed analytics and account recovery. No dormant GPS endpoint, permission prompt or table.
 - Require approved warranty, delivery, returns, personalization proof, hosting term, renewal price and end-of-service policy before accepting orders. Provide owners a way to copy their configuration and explain that a locked URL depends on domain continuity.

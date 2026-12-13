@@ -3,7 +3,7 @@
  * Inquiry state B check (sales closed, verified channel configured) without touching real config.
  *
  * 1. Builds the static export with a synthetic Zalo URL and an invalid Messenger URL.
- * 2. Runs tests/e2e/inquiry-channels.spec.ts (and, with --screenshots, the inquiry visual capture).
+ * 2. Runs tests/e2e/inquiry-channels.spec.ts (and, with --screenshots, the inquiry and /b2b visual captures).
  * 3. Always rebuilds the normal export afterwards, so out/ never keeps the synthetic channel.
  *
  * The synthetic values are placeholders, not VagaLab's channels. Extra arguments go to Playwright.
@@ -40,7 +40,16 @@ if (status === 0) {
 if (status === 0 && screenshots) {
   status = run(
     "npx",
-    ["playwright", "test", "--config", "playwright.visual.config.ts", "tests/visual/inquiry.spec.ts", "--grep", "channels"],
+    [
+      "playwright",
+      "test",
+      "--config",
+      "playwright.visual.config.ts",
+      "tests/visual/inquiry.spec.ts",
+      "tests/visual/supporting.spec.ts",
+      "--grep",
+      "channels",
+    ],
     syntheticEnv,
   );
 }

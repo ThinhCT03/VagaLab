@@ -3,7 +3,14 @@
  * values from fixed choices; nothing typed freely reaches the message, so a PIN or other private
  * data cannot end up in it. Nothing here sends, stores or subscribes anything.
  */
-import { INQUIRY_LIMITS, parseChannelUrl, type ContactChannel, type InquiryProduct } from "./public-config";
+import {
+  CAMPAIGN_CODES,
+  INQUIRY_LIMITS,
+  parseChannelUrl,
+  type CampaignCode,
+  type ContactChannel,
+  type InquiryProduct,
+} from "./public-config";
 
 /** closed: no verified channel · channels: sales off, verified channels · preorder: future, sales on. */
 export type InquiryState = "closed" | "channels" | "preorder";
@@ -93,7 +100,7 @@ type MessageInput = {
   quantity: number;
   acrylic: boolean;
   intent: InquiryIntent;
-  code?: string | null;
+  code?: CampaignCode | null;
 };
 
 /** Fixed Vietnamese template. Throws on a quantity that did not pass validateQuantity. */
@@ -108,21 +115,27 @@ export function buildInquiryMessage({ product, quantity, acrylic, intent, code }
       ? "Mình muốn đặt trước và nhận báo giá."
       : "Mình muốn nhận thêm thông tin khi sản phẩm mở bán.",
   );
-  const campaign = code ? normalizeCampaignCode(code) : null;
-  if (campaign) lines.push(`Mã: ${campaign}`);
+  appendCampaignCode(lines, code);
   return lines.join("\n");
 }
 
-function normalizeCampaignCode(value: string): string | null {
+/** Returns the configured campaign code matching `value`, or null for anything not on the allowlist. */
+export function toCampaignCode(value: string | null | undefined): CampaignCode | null {
+  if (typeof value !== "string") return null;
   const code = value.trim().toUpperCase();
-  return /^[A-Z0-9]{1,8}$/.test(code) ? code : null;
+  return (CAMPAIGN_CODES as readonly string[]).includes(code) ? (code as CampaignCode) : null;
+}
+
+/** Re-checks the allowlist at the point of use, so a caller cannot pass an arbitrary string through. */
+function appendCampaignCode(lines: string[], code: CampaignCode | null | undefined): void {
+  const campaign = toCampaignCode(code);
+  if (campaign) lines.push(`Mã: ${campaign}`);
 }
 
 /**
- * Optional short campaign code from `?ma=` (docs/MARKET.md: “mã ngắn A/B trong lời nhắn sao chép
- * được”). Anything else is ignored. The code is only shown in the message, never stored.
+ * Optional campaign code from `?ma=` (docs/MARKET.md: “mã ngắn A/B trong lời nhắn sao chép
+ * được”). Only identifiers in CAMPAIGN_CODES are used; anything else is ignored. Never stored.
  */
-export function readCampaignCode(search: string): string | null {
-  const raw = new URLSearchParams(search).get("ma");
-  return raw === null ? null : normalizeCampaignCode(raw);
+export function readCampaignCode(search: string): CampaignCode | null {
+  return toCampaignCode(new URLSearchParams(search).get("ma"));
 }

@@ -100,6 +100,14 @@ export const INQUIRY_PRODUCTS: readonly [InquiryProduct, ...InquiryProduct[]] = 
   { sku: "VL-SC1", name: "Signature NFC Card", note: "Gói Basic · gồm thẻ" },
 ];
 
+/**
+ * Campaign codes that may appear in a copied inquiry (`?ma=`), for the video A/B test in
+ * docs/MARKET.md. Only these exact identifiers are used; any other value is ignored, so a PIN,
+ * Card ID or other free text can never reach a message. Add new codes here deliberately.
+ */
+export const CAMPAIGN_CODES = ["TIKTOK01", "REELS01", "DEMO01"] as const;
+export type CampaignCode = (typeof CAMPAIGN_CODES)[number];
+
 /** Retail inquiry quantity. Larger orders belong on the B2B page. */
 export const INQUIRY_LIMITS = { minQuantity: 1, maxQuantity: 20 } as const;
 

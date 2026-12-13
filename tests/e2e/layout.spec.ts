@@ -122,6 +122,50 @@ test.describe("responsive storefront layout", () => {
     });
   }
 
+  // Supporting pages: no overflow, 44 px targets for their own controls, and the sticky bar
+  // never covers the last control on the page.
+  for (const size of WIDTHS) {
+    test(`${size.width}px: supporting pages fit and keep touch targets`, async ({ page }) => {
+      await page.setViewportSize(size);
+      for (const path of ["/docs", "/b2b", "/privacy"]) {
+        await page.goto(path);
+        await page.evaluate(() => document.fonts.ready);
+        await expectNoHorizontalOverflow(page);
+
+        const h1 = await box(page.getByRole("heading", { level: 1 }));
+        expect(h1.x + h1.width, `${path} heading on screen`).toBeLessThanOrEqual(size.width);
+        // Measure the table-of-contents links too, not only the closed summary.
+        await page.locator("[data-toc='disclosure'] details").evaluateAll((items) => items.forEach((d) => d.setAttribute("open", "")));
+
+        const targets = page.locator(
+          "main a:visible, main button:visible, main summary:visible, main input[type='text']:visible, main select:visible, main label:has(input[type='checkbox']):visible, main label:has(input[type='radio']):visible",
+        );
+        const count = await targets.count();
+        expect(count, `${path} has controls`).toBeGreaterThan(2);
+        for (let i = 0; i < count; i++) {
+          const target = targets.nth(i);
+          const b = await box(target);
+          const label = (await target.getAttribute("aria-label")) ?? (await target.innerText()).slice(0, 40);
+          expect(b.height, `${path} target height: ${label}`).toBeGreaterThanOrEqual(44);
+          expect(b.x + b.width, `${path} on screen: ${label}`).toBeLessThanOrEqual(size.width + 0.5);
+        }
+
+        if (path === "/b2b") {
+          const stage = await box(page.getByTestId("brand-stage"));
+          expect(stage.x + stage.width, "brand preview on screen").toBeLessThanOrEqual(size.width);
+          await page.locator("[data-inquiry-composer] button").last().scrollIntoViewIfNeeded();
+        }
+        const stickyBar = page.locator("[data-sticky-bar]:visible");
+        if ((await stickyBar.count()) > 0) {
+          await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+          const bar = await box(stickyBar);
+          const footerLast = await box(page.getByRole("contentinfo").locator("p").last());
+          expect(footerLast.y + footerLast.height, `${path} footer clears the sticky bar`).toBeLessThanOrEqual(bar.y + 0.5);
+        }
+      }
+    });
+  }
+
   test("layout stays stable while the page loads", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.addInitScript(() => {

@@ -1,49 +1,48 @@
 import { describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
+import { CARD_EVENTS, EXPECTED_MATRIX, MATRIX_STARTS, runLifecycleMatrix, runSchemaCases } from "../support/schema-cases";
+import { d1Runner } from "../support/sql-runner";
 
-// Synthetic values only. 32-byte verifier and 16-byte salt as zero-filled blobs.
-const INSERT_UNCLAIMED = "INSERT INTO cards (card_id, pin_hash, pin_salt) VALUES (?, zeroblob(32), zeroblob(16))";
-
-describe("migration 0001 on local D1", () => {
+/**
+ * The same schema cases and lifecycle matrix as tests/unit/schema.test.ts, on local D1 (Miniflare)
+ * after the Vitest loader applied every migration. Proves the CHECK constraints and triggers
+ * behave the same in workerd's D1 as in Node SQLite. Synthetic rows only.
+ */
+describe("schema on local D1", () => {
   it("creates the reference tables", async () => {
     const { results } = await env.DB.prepare(
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('cards','sessions','auth_limits') ORDER BY name",
+      "SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name <> 'd1_migrations' ORDER BY name",
     ).all<{ name: string }>();
-    expect(results.map((row) => row.name)).toEqual(["auth_limits", "cards", "sessions"]);
+    expect(results.map((row) => row.name)).toEqual([
+      "auth_limits",
+      "batches",
+      "cards",
+      "hardware_revisions",
+      "operator_event_kinds",
+      "operator_events",
+      "sessions",
+    ]);
   });
 
-  it("accepts a synthetic UNCLAIMED card with defaults", async () => {
-    await env.DB.prepare(INSERT_UNCLAIMED).bind("8X92AZ").run();
-    const row = await env.DB.prepare("SELECT status, revision, auth_epoch, tap_count FROM cards WHERE card_id = ?")
-      .bind("8X92AZ")
-      .first();
-    expect(row).toEqual({ status: "UNCLAIMED", revision: 1, auth_epoch: 1, tap_count: 0 });
+  it("passes every schema case", async () => {
+    const outcomes = await runSchemaCases(d1Runner(env.DB));
+    expect(outcomes.filter((outcome) => !outcome.pass)).toEqual([]);
+    expect(outcomes.length).toBeGreaterThan(120);
   });
 
-  it.each([
-    ["lowercase ID", "8x92az"],
-    ["excluded symbol O", "8X92AO"],
-    ["short ID", "8X92A"],
-  ])("rejects %s", async (_label, cardId) => {
-    await expect(env.DB.prepare(INSERT_UNCLAIMED).bind(cardId).run()).rejects.toThrow(/CHECK constraint/);
+  it("applies exactly the documented lifecycle transitions, and a refused event records nothing", async () => {
+    const cells = await runLifecycleMatrix(d1Runner(env.DB));
+    expect(cells).toHaveLength(MATRIX_STARTS.length * CARD_EVENTS.length);
+    for (const cell of cells) {
+      const expected = EXPECTED_MATRIX[cell.start][cell.event];
+      expect({ start: cell.start, event: cell.event, result: cell.result }).toEqual({ start: cell.start, event: cell.event, result: expected });
+      expect(cell.eventsAdded).toBe(expected === null ? 0 : 1);
+    }
   });
 
-  it("rejects ACTIVE without consent and LOST without a phone", async () => {
-    await expect(
-      env.DB.prepare(
-        "INSERT INTO cards (card_id, pin_hash, pin_salt, status, mode, target_url) VALUES ('22222A', zeroblob(32), zeroblob(16), 'ACTIVE', 'REDIRECT', 'https://example.org')",
-      ).run(),
-    ).rejects.toThrow(/CHECK constraint/);
-    await expect(
-      env.DB.prepare(
-        "INSERT INTO cards (card_id, pin_hash, pin_salt, status, mode, target_url, consent_at, consent_version) VALUES ('22222B', zeroblob(32), zeroblob(16), 'LOST', 'REDIRECT', 'https://example.org', 1, 'v1')",
-      ).run(),
-    ).rejects.toThrow(/CHECK constraint/);
-  });
-
-  it("enforces the sessions foreign key", async () => {
+  it("refuses a session for an unknown card before the foreign key check", async () => {
     await expect(
       env.DB.prepare("INSERT INTO sessions (token_hash, card_id, auth_epoch, expires_at) VALUES (zeroblob(32), 'ZZZZZZ', 1, 1)").run(),
-    ).rejects.toThrow(/FOREIGN KEY/);
+    ).rejects.toThrow(/require an issued card/);
   });
 });

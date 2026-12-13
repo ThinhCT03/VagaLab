@@ -123,24 +123,39 @@ function Branding() {
       <text x={257} y={152} fontSize={15} fontWeight={600} letterSpacing={1.4} fill={SILKSCREEN} opacity={0.92} className="font-sans">
         TAP. CONNECT. SHARE.
       </text>
-      <text x={712} y={524} fontSize={12} letterSpacing={1.6} fill={SILKSCREEN} opacity={0.6} className="font-mono">
-        REV 1.0
-      </text>
     </g>
   );
 }
+
+function RevisionMark() {
+  return (
+    <text x={712} y={524} fontSize={12} letterSpacing={1.6} fill={SILKSCREEN} opacity={0.6} className="font-mono">
+      REV 1.0
+    </text>
+  );
+}
+
+type PcbCardArtProps = {
+  /**
+   * "none" leaves the logo and wordmark area empty for an overlay that draws a customer's brand
+   * in the same coordinates (see b2b/brand-preview). Everything else stays VagaLab's design.
+   */
+  branding?: "vagalab" | "none";
+  /** Accessible description; defaults to the VagaLab card. */
+  title?: string;
+};
+
+const DEFAULT_TITLE =
+  "Mô phỏng thẻ VagaLab Signature NFC Card: bo mạch đen mờ 85,6 × 54 mm với đường đồng mạ vàng ENIG, vùng chạm NFC, IC, đèn LED amber và logo VagaLab.";
 
 /**
  * VagaLab Signature NFC Card, front. Static server-rendered SVG; interactive overlays live in the
  * client layer. Concept artwork after the Rev 1.0 slides: routing and parts are illustrative only.
  */
-export function PcbCardArt() {
+export function PcbCardArt({ branding = "vagalab", title = DEFAULT_TITLE }: PcbCardArtProps = {}) {
   return (
     <svg viewBox={`0 0 ${ART.w} ${ART.h}`} className="block h-full w-full overflow-visible" role="img" aria-labelledby="vlc-art-title">
-      <title id="vlc-art-title">
-        Mô phỏng thẻ VagaLab Signature NFC Card: bo mạch đen mờ 85,6 × 54 mm với đường đồng mạ vàng ENIG, vùng chạm NFC,
-        IC, đèn LED amber và logo VagaLab.
-      </title>
+      <title id="vlc-art-title">{title}</title>
       <CardDefs prefix="vlc" />
 
       {/* Floor and cast shadows. */}
@@ -189,7 +204,8 @@ export function PcbCardArt() {
 
         <Holes />
         <NfcZone />
-        <Branding />
+        {branding === "vagalab" ? <Branding /> : null}
+        <RevisionMark />
 
         <Via x={448} y={280} />
         <Via x={634} y={140} />

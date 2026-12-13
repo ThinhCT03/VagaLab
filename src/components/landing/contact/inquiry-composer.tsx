@@ -1,26 +1,19 @@
 "use client";
 
-import { Check, Copy, Minus, Plus } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { Button } from "@/components/ui/button";
-import { buildInquiryMessage, readCampaignCode, validateQuantity, type InquiryIntent } from "@/lib/inquiry";
+import { useId, useState } from "react";
+import { ComposerFrame } from "@/components/inquiry/composer-frame";
+import { CopyMessage } from "@/components/inquiry/copy-message";
+import { useCampaignCode } from "@/components/inquiry/use-campaign-code";
+import { buildInquiryMessage, validateQuantity, type InquiryIntent } from "@/lib/inquiry";
 import { INQUIRY_LIMITS, type InquiryProduct } from "@/lib/public-config";
 import { cn } from "@/lib/utils";
-
-type CopyStatus = "idle" | "copied" | "manual";
 
 type InquiryComposerProps = {
   products: readonly [InquiryProduct, ...InquiryProduct[]];
   intent: InquiryIntent;
 };
-
-const COPIED_RESET_MS = 4000;
-
-/* The page URL never changes while the composer is mounted, so there is nothing to subscribe to. */
-const noSubscription = () => () => {};
-const readSearch = () => window.location.search;
-const serverSearch = () => "";
 
 /**
  * Builds the copyable inquiry message from fixed choices only and copies it with the real
@@ -31,43 +24,16 @@ export function InquiryComposer({ products, intent }: InquiryComposerProps) {
   const [sku, setSku] = useState(products[0].sku);
   const [quantityRaw, setQuantityRaw] = useState(String(INQUIRY_LIMITS.minQuantity));
   const [acrylic, setAcrylic] = useState(false);
-  const [copyStatus, setCopyStatus] = useState<CopyStatus>("idle");
-  const messageRef = useRef<HTMLTextAreaElement>(null);
-  const code = readCampaignCode(useSyncExternalStore(noSubscription, readSearch, serverSearch));
+  const code = useCampaignCode();
 
   const product = products.find((p) => p.sku === sku) ?? products[0];
   const quantity = validateQuantity(quantityRaw);
   const message = quantity.ok ? buildInquiryMessage({ product, quantity: quantity.value, acrylic, intent, code }) : null;
 
-  useEffect(() => {
-    if (copyStatus !== "copied") return;
-    const timer = window.setTimeout(() => setCopyStatus("idle"), COPIED_RESET_MS);
-    return () => window.clearTimeout(timer);
-  }, [copyStatus]);
-
-  function changeQuantity(next: string) {
-    setQuantityRaw(next);
-    setCopyStatus("idle");
-  }
-
   function step(delta: 1 | -1) {
     const base = quantity.ok ? quantity.value : delta > 0 ? INQUIRY_LIMITS.minQuantity - 1 : INQUIRY_LIMITS.minQuantity + 1;
     const next = Math.min(INQUIRY_LIMITS.maxQuantity, Math.max(INQUIRY_LIMITS.minQuantity, base + delta));
-    changeQuantity(String(next));
-  }
-
-  async function copyMessage() {
-    if (!message) return;
-    try {
-      if (!navigator.clipboard?.writeText) throw new Error("Clipboard API unavailable");
-      await navigator.clipboard.writeText(message);
-      setCopyStatus("copied");
-    } catch {
-      // Permission denied, insecure context or an in-app browser: select the text for manual copy.
-      setCopyStatus("manual");
-      messageRef.current?.focus();
-      messageRef.current?.select();
-    }
+    setQuantityRaw(String(next));
   }
 
   const quantityId = `${ids}-quantity`;
@@ -76,13 +42,7 @@ export function InquiryComposer({ products, intent }: InquiryComposerProps) {
   const atMax = quantity.ok && quantity.value >= INQUIRY_LIMITS.maxQuantity;
 
   return (
-    <div data-inquiry-composer className="border border-border-subtle bg-bg-surface">
-      <div className="flex items-center justify-between border-b border-border-subtle px-5 py-3">
-        <p className="mono-label text-text-secondary">Soạn lời nhắn</p>
-        <p className="mono-label text-text-secondary">{product.sku}</p>
-      </div>
-
-      <div className="space-y-6 p-5 md:p-6">
+    <ComposerFrame title="Soạn lời nhắn" meta={product.sku}>
         {products.length > 1 ? (
           <fieldset>
             <legend className="text-[14px] font-medium text-text-primary">Sản phẩm</legend>
@@ -97,10 +57,7 @@ export function InquiryComposer({ products, intent }: InquiryComposerProps) {
                     name={`${ids}-product`}
                     value={option.sku}
                     checked={option.sku === sku}
-                    onChange={() => {
-                      setSku(option.sku);
-                      setCopyStatus("idle");
-                    }}
+                    onChange={() => setSku(option.sku)}
                     className="size-4 accent-accent-gold"
                   />
                   <span className="text-[15px] text-text-primary">{option.name}</span>
@@ -141,7 +98,7 @@ export function InquiryComposer({ products, intent }: InquiryComposerProps) {
               autoComplete="off"
               enterKeyHint="done"
               value={quantityRaw}
-              onChange={(event) => changeQuantity(event.target.value)}
+              onChange={(event) => setQuantityRaw(event.target.value)}
               aria-invalid={!quantity.ok}
               aria-describedby={quantity.ok ? undefined : errorId}
               className={cn(
@@ -184,10 +141,7 @@ export function InquiryComposer({ products, intent }: InquiryComposerProps) {
           <input
             type="checkbox"
             checked={acrylic}
-            onChange={(event) => {
-              setAcrylic(event.target.checked);
-              setCopyStatus("idle");
-            }}
+            onChange={(event) => setAcrylic(event.target.checked)}
             className="size-5 shrink-0 accent-accent-gold"
           />
           <span className="text-[15px] text-text-primary">
@@ -195,37 +149,7 @@ export function InquiryComposer({ products, intent }: InquiryComposerProps) {
           </span>
         </label>
 
-        <div>
-          <label htmlFor={`${ids}-message`} className="text-[14px] font-medium text-text-primary">
-            Lời nhắn
-          </label>
-          <textarea
-            id={`${ids}-message`}
-            ref={messageRef}
-            readOnly
-            data-inquiry-message
-            rows={5}
-            value={message ?? "Sửa số lượng để xem lời nhắn."}
-            className="mt-2 block w-full resize-none border border-border-subtle bg-bg-primary px-4 py-3 text-[15px] lg:px-3.5 lg:text-[14px] xl:px-4 xl:text-[15px] leading-[1.6] text-text-primary outline-accent-gold focus-visible:outline-2 focus-visible:-outline-offset-2"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-          <Button onClick={copyMessage} disabled={!message} size="lg" className="max-sm:w-full">
-            {copyStatus === "copied" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-            {copyStatus === "copied" ? "Đã sao chép" : "Sao chép lời nhắn"}
-          </Button>
-          <p role="status" aria-live="polite" data-copy-status={copyStatus} className="min-h-5 text-[14px]">
-            {copyStatus === "copied" ? (
-              <span className="text-led-green">Đã sao chép vào bộ nhớ tạm.</span>
-            ) : copyStatus === "manual" ? (
-              <span className="text-text-primary">
-                Trình duyệt chặn sao chép tự động. Lời nhắn đã được chọn sẵn: nhấn giữ hoặc Ctrl+C để sao chép.
-              </span>
-            ) : null}
-          </p>
-        </div>
-      </div>
-    </div>
+        <CopyMessage message={message} placeholder="Sửa số lượng để xem lời nhắn." />
+    </ComposerFrame>
   );
 }

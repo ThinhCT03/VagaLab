@@ -66,11 +66,13 @@ Owner DTO example after activation, with Unix times in seconds. Return nulls for
 
 Added in slice 1 to prove same-origin Worker routing and local D1 together. Any other `/api/*` path returns JSON 404 NOT_FOUND. Until slice 5 every `/t/*` path returns the generic branded 404.
 
+Issuance gate (data layer in slice 3A, routes in slices 4–5). Only cards whose operator lifecycle is ISSUED take part in anything below: PROVISIONED, QUARANTINED and RETIRED cards are treated exactly like unknown IDs (generic 404 on `/t/{id}`, INVALID_CREDENTIALS with the dummy verifier on login, no session). The repository functions in `worker/db/` already enforce this in SQL; no route uses them yet.
+
 ## Public resolution
 
 | Request or state | Response |
 | --- | --- |
-| GET `/t/{id}` malformed, absent or suspended | Generic branded HTML 404 without private details |
+| GET `/t/{id}` malformed, absent, not ISSUED or suspended | Generic branded HTML 404 without private details |
 | UNCLAIMED | 302 to `/manage?cardId={id}&setup=1` |
 | ACTIVE REDIRECT | 302 to revalidated stored HTTPS destination. Never redirect from a query parameter. |
 | ACTIVE BIO | 200 minimal escaped HTML with public Bio fields, optional QR and download links |
@@ -78,4 +80,4 @@ Added in slice 1 to prove same-origin Worker routing and local D1 together. Any 
 | GET `/t/{id}/contact.vcf?v={revision}` | Only matching ACTIVE BIO. 200 text/vcard UTF-8 attachment. Escape vCard 4.0 values, fold lines and use CRLF. Include FN, optional TITLE and public URL entries. |
 | GET `/t/{id}/vietqr.png?v={revision}` | Only matching ACTIVE BIO with opted-in bank data. 200 image/png produced locally. On encoder failure show copyable account details on the profile. |
 
-Return 404 for unavailable, suspended or stale subresources. HEAD uses GET headers without body or increment. Count only successful main GET responses for ACTIVE and LOST. Never count setup, exports, QR images or errors. On storage outage return 503 with Vietnamese retry guidance. Never serve stale data. Minting runs offline and there is no public admin or location endpoint.
+Return 404 for unavailable, suspended or stale subresources. HEAD uses GET headers without body or increment. Count only successful main GET responses for ACTIVE and LOST. Never count setup, exports, QR images or errors. On storage outage return 503 with Vietnamese retry guidance. Never serve stale data. Minting, QA, issue, suspension and retirement run offline through operator tooling that inserts `operator_events`; there is no public admin, mint or location endpoint.

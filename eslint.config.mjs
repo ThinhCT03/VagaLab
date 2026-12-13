@@ -32,8 +32,50 @@ export default defineConfig([
           patterns: [
             { group: ["**/worker/**", "../worker", "../../worker"], message: "Worker code stays out of browser bundles." },
             { group: ["node:*"], message: "Node built-ins stay out of browser bundles." },
+            { group: ["**/scripts/**"], message: "Operator tooling stays out of browser bundles." },
           ],
         },
+      ],
+    },
+  },
+  {
+    // shared/ is imported by the browser, the Worker and Node tooling: pure code only.
+    files: ["shared/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            { group: ["**/worker/**", "../worker", "**/scripts/**", "**/src/**", "@/*"], message: "shared/ must not depend on an app layer." },
+            { group: ["node:*"], message: "shared/ must also run in browsers and workerd." },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // The Worker bundle never contains operator tooling (minting, issue, retire), and internal
+    // rows with credential material stay inside the data and auth layers.
+    files: ["worker/**/*.ts"],
+    ignores: ["worker/db/**", "worker/auth/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            { group: ["**/scripts/**"], message: "Operator tooling never ships in the Worker." },
+            { group: ["**/db/rows", "**/db/rows.ts"], message: "Internal rows stay in worker/db and worker/auth; use shared/dto." },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["worker/db/**/*.ts", "worker/auth/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [{ group: ["**/scripts/**"], message: "Operator tooling never ships in the Worker." }] },
       ],
     },
   },

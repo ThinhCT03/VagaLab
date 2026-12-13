@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { buildInquiryMessage, readCampaignCode, resolveInquiry, validateQuantity } from "../../src/lib/inquiry";
-import { INQUIRY_LIMITS, INQUIRY_PRODUCTS, publicConfig } from "../../src/lib/public-config";
+import { normalizeCardId } from "../../shared/card-id";
+import { buildInquiryMessage, readCampaignCode, resolveInquiry, toCampaignCode, validateQuantity } from "../../src/lib/inquiry";
+import { CAMPAIGN_CODES, INQUIRY_LIMITS, INQUIRY_PRODUCTS, publicConfig, type CampaignCode } from "../../src/lib/public-config";
 
 const ZALO = "https://zalo.me/0000000000";
 const MESSENGER = "https://m.me/vagalab.example";
@@ -101,14 +102,14 @@ describe("buildInquiryMessage", () => {
     );
   });
 
-  it("adds acrylic interest and a valid campaign code", () => {
-    const message = buildInquiryMessage({ product, quantity: 3, acrylic: true, intent: "launch", code: "a2" });
+  it("adds acrylic interest and a configured campaign code", () => {
+    const message = buildInquiryMessage({ product, quantity: 3, acrylic: true, intent: "launch", code: "TIKTOK01" });
     expect(message.split("\n")).toEqual([
       "Chào VagaLab, mình quan tâm đến Signature NFC Card (VL-SC1).",
       "Số lượng: 3 thẻ.",
       "Bộ mica bảo vệ: có quan tâm.",
       "Mình muốn nhận thêm thông tin khi sản phẩm mở bán.",
-      "Mã: A2",
+      "Mã: TIKTOK01",
     ]);
   });
 
@@ -118,14 +119,15 @@ describe("buildInquiryMessage", () => {
     expect(message).not.toMatch(/khi sản phẩm mở bán/);
   });
 
-  it("drops a campaign code that could carry anything other than a short tag", () => {
-    for (const code of ["123456789", "PIN 123456", "<script>", "a-b", ""]) {
+  it("re-checks the allowlist even when a caller forces another string through", () => {
+    for (const raw of ["123456", "8X92AZ", "A2", "PIN 123456", "<script>", ""]) {
+      const code = raw as CampaignCode;
       expect(buildInquiryMessage({ product, quantity: 1, acrylic: false, intent: "launch", code })).not.toMatch(/Mã:/);
     }
   });
 
   it("contains no PIN, card ID or contact field", () => {
-    const message = buildInquiryMessage({ product, quantity: 20, acrylic: true, intent: "launch", code: "B" });
+    const message = buildInquiryMessage({ product, quantity: 20, acrylic: true, intent: "launch", code: "DEMO01" });
     expect(message).not.toMatch(/PIN|mã thẻ|email|@|\d{6}/i);
   });
 
@@ -134,17 +136,40 @@ describe("buildInquiryMessage", () => {
   });
 });
 
-describe("readCampaignCode", () => {
+describe("campaign code allowlist", () => {
   it.each([
-    ["?ma=a", "A"],
-    ["?utm=x&ma=TT01", "TT01"],
-    ["?ma=%20b7%20", "B7"],
-    ["", null],
-    ["?ma=", null],
-    ["?ma=toolongcode", null],
-    ["?ma=%3Cscript%3E", null],
-  ])("reads %j as %j", (search, expected) => {
+    ["?ma=TIKTOK01", "TIKTOK01"],
+    ["?ma=tiktok01", "TIKTOK01"],
+    ["?utm=x&ma=REELS01", "REELS01"],
+    ["?ma=%20demo01%20", "DEMO01"],
+  ])("reads configured code %j", (search, expected) => {
     expect(readCampaignCode(search)).toBe(expected);
+  });
+
+  it.each([
+    ["missing", ""],
+    ["empty", "?ma="],
+    ["six-digit PIN", "?ma=123456"],
+    ["PIN with leading zero", "?ma=012345"],
+    ["valid Card ID", "?ma=8X92AZ"],
+    ["lowercase Card ID", "?ma=8x92az"],
+    ["unknown tag", "?ma=A"],
+    ["near miss", "?ma=TIKTOK02"],
+    ["code with extra text", "?ma=TIKTOK01%20123456"],
+    ["markup", "?ma=%3Cscript%3E"],
+    ["Vietnamese text", "?ma=Nguy%E1%BB%85n"],
+  ])("ignores %s", (_label, search) => {
+    expect(readCampaignCode(search)).toBeNull();
+  });
+
+  it("only lists codes that cannot be mistaken for a Card ID or a PIN", () => {
+    expect(CAMPAIGN_CODES.length).toBeGreaterThan(0);
+    for (const code of CAMPAIGN_CODES) {
+      expect(code).toMatch(/^[A-Z0-9]{1,8}$/);
+      expect(normalizeCardId(code)).toBeNull();
+      expect(code).not.toMatch(/^\d{6}$/);
+      expect(toCampaignCode(code.toLowerCase())).toBe(code);
+    }
   });
 });
 

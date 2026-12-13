@@ -11,6 +11,8 @@
     "build": "next build && node scripts/alias-export-segments.mjs",
     "preview": "wrangler dev --port 8787",
     "db:local": "wrangler d1 migrations apply DB --local",
+    "db:verify": "node scripts/verify-migrations.mjs",
+    "db:lock": "node scripts/migrations-lock.mjs --add",
     "dev-vars:init": "node scripts/init-dev-vars.mjs",
     "lint": "eslint .",
     "typecheck": "next typegen && wrangler types --check && tsc -p tsconfig.json --noEmit && tsc -p worker/tsconfig.json --noEmit && tsc -p tests/tsconfig.json --noEmit",

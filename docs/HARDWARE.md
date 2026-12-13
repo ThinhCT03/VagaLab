@@ -30,6 +30,18 @@ Design targets from the Signature Series concept slides. They are not a fabricat
 
 The slides show the Card ID as `VG7X92A`; the platform format in [API](API.md) is six characters (for example `8X92AZ`). Use the API format on hardware.
 
+## Phone guidance references
+
+`/docs` states only what these official pages support, checked 13/12/2026. It gives no read distance, timing or universal compatibility. Recheck before launch and after major OS releases.
+
+- Apple, [Adding support for background tag reading](https://developer.apple.com/documentation/corenfc/adding-support-for-background-tag-reading): iPhone XS and later read tags in the background; unavailable before the first unlock, while Apple Pay Wallet or the camera is in use, or in Airplane mode; a locked phone asks to unlock.
+- Apple, [Human Interface Guidelines · NFC](https://developer.apple.com/design/human-interface-guidelines/nfc): the tag must be in close proximity and need not touch; wording “hold near”.
+- Apple Support, [Apple Pay contactless](https://support.apple.com/en-us/102626): hold the top of the iPhone near the reader.
+- Google, [Wallet help 12200245](https://support.google.com/wallet/answer/12200245): the NFC antenna may be near the top or middle; thick cases, moving too fast or being too far can interrupt; unlock and hold for a few seconds.
+- Google, [Wallet help 14186809](https://support.google.com/wallet/answer/14186809): turn NFC on in Settings; steps differ by device.
+
+Measure tap position, case thickness and acrylic effects on the phones in the pilot protocol below before adding device-specific advice.
+
 ## Pilot protocol
 
 1. Test at least three finished samples per proposed shape on two NFC-capable iPhone generations and three Android models from different price ranges. Include a non-NFC phone for QR. Record model, OS, case, sample revision and test conditions.
@@ -46,5 +58,5 @@ The slides show the Card ID as `VG7X92A`; the platform format in [API](API.md) i
 
 - Confirm control and renewal of the permanent production domain before writing any production tag. Use a separate domain and dataset for disposable prototypes.
 - Use the [provisioning process](SECURITY.md). Encode a single NDEF HTTPS URI, e.g. `https://vagalab.vn/t/8X92AZ`. Print exactly that URL as the fallback QR. No PIN or tracking suffix.
-- Compare decoded NFC, scanned QR, insert ID and issued record one-to-one. Check the unclaimed screen without activating the customer's card. Apply the selected chip's write protection only after verification. Read back again and verify modification is blocked on a sacrificial sample.
-- Quarantine duplicates, mismatches and damaged envelopes. Record batch, public ID, revision, tester and pass/fail separately from customers and secrets. Seal the insert. Do not reuse returned identifiers. Write protection cannot prevent copying a public URL.
+- Compare decoded NFC, scanned QR, insert ID and the batch record one-to-one, using internal operator tooling against the reconciled batch (the card is still PROVISIONED, so the public URL returns the generic 404 by design; do not issue a card to look at its setup screen). Apply the selected chip's write protection only after verification. Read back again and verify modification is blocked on a sacrificial sample. Record QA_PASSED, then CARD_ISSUED, only when every check passed; the public setup screen becomes reachable at that moment.
+- Quarantine duplicates, mismatches and damaged envelopes (QA_FAILED or CARD_QUARANTINED with a reason code). Batch, public ID, SKU, revision, operator code and pass/fail are recorded in `operator_events`, separately from customers and secrets. A quarantined unit needs a fresh QA pass before it can be issued. Seal the insert. Returned identifiers are retired, never reused; the database refuses to insert an ID twice. Write protection cannot prevent copying a public URL.

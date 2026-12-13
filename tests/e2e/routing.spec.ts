@@ -3,9 +3,9 @@ import { HOME_HEADING, clickPrimaryNav, collectConsoleErrors, expectNoHorizontal
 
 const STATIC_ROUTES = [
   { path: "/", heading: HOME_HEADING },
-  { path: "/docs", heading: "Hướng dẫn sử dụng" },
-  { path: "/b2b", heading: "Dành cho doanh nghiệp" },
-  { path: "/privacy", heading: "Quyền riêng tư" },
+  { path: "/docs", heading: "Chạm thẻ đúng cách. Kết nối dễ dàng." },
+  { path: "/b2b", heading: "Mang thương hiệu của bạn lên từng đường mạch." },
+  { path: "/privacy", heading: "Dữ liệu của bạn, nói rõ từng phần." },
   { path: "/manage", heading: "Quản lý thẻ" },
 ] as const;
 
@@ -18,7 +18,7 @@ test.describe("static routes from Workers Static Assets", () => {
       expect(response?.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
       expect(response?.headers()["x-content-type-options"]).toBe("nosniff");
       await expect(page.getByRole("heading", { level: 1, name: route.heading })).toBeVisible();
-      if (route.path !== "/") await expect(page.getByTestId("route-label")).toHaveText(route.path);
+      if (route.path !== "/") await expect(page.getByTestId("route-label")).toContainText(route.path);
       await expectNoHorizontalOverflow(page);
 
       const reload = await page.reload();
@@ -33,7 +33,7 @@ test.describe("static routes from Workers Static Assets", () => {
     await page.goto("/");
     await clickPrimaryNav(page, "Hướng dẫn");
     await expect(page).toHaveURL(/\/docs$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Hướng dẫn sử dụng" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Chạm thẻ đúng cách. Kết nối dễ dàng." })).toBeVisible();
     expect(errors).toEqual([]);
   });
 

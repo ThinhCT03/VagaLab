@@ -29,6 +29,9 @@ export default defineConfig({
                 PIN_PEPPER_V1: randomBytes(32).toString("hex"),
                 RATE_LIMIT_KEY: randomBytes(32).toString("hex"),
               },
+              // A second, empty database the migration precondition tests migrate step by step.
+              // DB from wrangler.jsonc is listed again because this option replaces that list.
+              d1Databases: { DB: "00000000-0000-4000-8000-000000000000", MIGRATION_DB: "migration-check" },
             },
           })),
         ],

@@ -15,12 +15,23 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+const SITE_DESCRIPTION =
+  "VagaLab Signature NFC Card: thẻ NFC làm từ bo mạch PCB đen mờ với đường đồng ENIG. Chạm hoặc quét QR để mở hồ sơ, đường dẫn hay thông tin chuyển khoản, đổi nội dung bất cứ lúc nào.";
+
+// No canonical URL or preview image until the production domain and artwork are confirmed.
 export const metadata: Metadata = {
   title: {
-    default: "VagaLab",
+    default: "VagaLab · Signature NFC Card",
     template: "%s · VagaLab",
   },
-  description: "VagaLab Signature NFC Card: thẻ NFC PCB Art đen mờ, ENIG và LED amber. Trang đang trong giai đoạn phát triển.",
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    title: "VagaLab · Signature NFC Card",
+    description: SITE_DESCRIPTION,
+    siteName: "VagaLab",
+    locale: "vi_VN",
+    type: "website",
+  },
 };
 
 export const viewport: Viewport = {

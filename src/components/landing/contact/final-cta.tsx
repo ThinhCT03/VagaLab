@@ -2,7 +2,8 @@ import { Container } from "@/components/ui/container";
 import { resolveInquiry } from "@/lib/inquiry";
 import { SECTION_IDS } from "@/lib/navigation";
 import { INQUIRY_PRODUCTS, publicConfig } from "@/lib/public-config";
-import { InquiryPanel } from "./inquiry-panel";
+import { InquiryPanel } from "@/components/inquiry/inquiry-panel";
+import { InquiryComposer } from "./inquiry-composer";
 
 /**
  * Closing section: one question, one sentence and the inquiry flow. The graphic is the card's
@@ -37,7 +38,11 @@ export function FinalCta() {
           13.56 MHz · {INQUIRY_PRODUCTS[0].sku}
         </p>
         <div className="mt-14 md:mt-20">
-          <InquiryPanel view={view} />
+          <InquiryPanel
+            view={view}
+            firstStep="Chọn sản phẩm và số lượng"
+            composer={<InquiryComposer products={INQUIRY_PRODUCTS} intent={view.intent} />}
+          />
         </div>
       </Container>
     </section>

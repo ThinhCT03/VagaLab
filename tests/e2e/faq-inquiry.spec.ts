@@ -159,11 +159,15 @@ test.describe("inquiry with sales closed and no verified channel", () => {
     await expect(message(page)).toBeFocused();
   });
 
-  test("adds only a valid campaign code from the URL", async ({ page }) => {
-    await page.goto("/?ma=tt01#lien-he");
-    await expect(message(page)).toHaveValue(/\nMã: TT01$/);
-    await page.goto("/?ma=%3Cscript%3E#lien-he");
-    await expect(message(page)).not.toHaveValue(/Mã:/);
+  test("adds only an allowlisted campaign code from the URL", async ({ page }) => {
+    await page.goto("/?ma=tiktok01#lien-he");
+    await expect(message(page)).toHaveValue(/\nMã: TIKTOK01$/);
+    // Values shaped like a PIN or a Card ID, and any unknown tag, never reach the message.
+    for (const raw of ["123456", "8X92AZ", "TT01", "%3Cscript%3E"]) {
+      await page.goto(`/?ma=${raw}#lien-he`);
+      await expect(message(page)).toHaveValue(/Mình muốn nhận thêm thông tin khi sản phẩm mở bán\.$/);
+      await expect(message(page)).not.toHaveValue(/Mã:|123456|8X92AZ/);
+    }
   });
 
   test("sends nothing, stores nothing and opens nothing", async ({ page, context }) => {

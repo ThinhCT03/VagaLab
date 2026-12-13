@@ -1,18 +1,24 @@
-import { ArrowUpRight } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
+import type { ReactNode } from "react";
 import type { InquiryView } from "@/lib/inquiry";
-import { INQUIRY_PRODUCTS } from "@/lib/public-config";
 import { cn } from "@/lib/utils";
-import { InquiryComposer } from "./inquiry-composer";
+import { ChannelLinks } from "./channel-links";
+
+type InquiryPanelProps = {
+  view: InquiryView;
+  /** The page's composer (retail or B2B), rendered beside the steps. */
+  composer: ReactNode;
+  /** What the visitor chooses first, e.g. “Chọn sản phẩm và số lượng”. */
+  firstStep: string;
+};
 
 /**
  * Renders the inquiry experience for the resolved state. Channel buttons exist only for
  * verified channels; the closed state has no button, form field or signup of any kind.
  */
-export function InquiryPanel({ view }: { view: InquiryView }) {
+export function InquiryPanel({ view, composer, firstStep }: InquiryPanelProps) {
   const open = view.state !== "closed";
   const steps = [
-    "Chọn sản phẩm và số lượng",
+    firstStep,
     "Sao chép lời nhắn",
     open
       ? `Mở ${view.channels.map((c) => c.label).join(" hoặc ")} và tự gửi`
@@ -40,34 +46,10 @@ export function InquiryPanel({ view }: { view: InquiryView }) {
           ))}
         </ol>
 
-        {open ? (
-          <div className="mt-8">
-            <div className="flex flex-wrap gap-3">
-              {view.channels.map((channel, i) => (
-                <a
-                  key={channel.id}
-                  href={channel.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-inquiry-channel={channel.id}
-                  className={cn(
-                    buttonVariants({ variant: i === 0 ? "primary" : "secondary", size: "lg" }),
-                    "max-sm:w-full",
-                  )}
-                >
-                  Mở {channel.label} để gửi lời nhắn
-                  <ArrowUpRight aria-hidden="true" />
-                </a>
-              ))}
-            </div>
-            <p className="mt-4 max-w-md text-[14px] text-text-secondary">
-              Bạn tự gửi tin nhắn; VagaLab không tự đăng ký hay gửi gì thay bạn.
-            </p>
-          </div>
-        ) : null}
+        <ChannelLinks channels={view.channels} className="mt-8" />
       </div>
 
-      <InquiryComposer products={INQUIRY_PRODUCTS} intent={view.intent} />
+      {composer}
     </div>
   );
 }

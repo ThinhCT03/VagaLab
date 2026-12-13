@@ -59,3 +59,32 @@ test.describe("inquiry with a verified channel", () => {
     await expect(sticky).toHaveAttribute("rel", "noopener noreferrer");
   });
 });
+
+test.describe("business inquiry with a verified channel", () => {
+  test.skip(!process.env.E2E_SYNTHETIC_CHANNELS, "needs the synthetic channel build (npm run test:e2e:channels)");
+
+  test("offers the same verified channel and never sends by itself", async ({ page, context }) => {
+    const requests: string[] = [];
+    page.on("request", (request) => requests.push(request.url()));
+    const popups: string[] = [];
+    context.on("page", (p) => popups.push(p.url()));
+
+    await page.goto("/b2b#yeu-cau");
+    const section = page.locator("#yeu-cau");
+    await expect(section.locator("[data-inquiry-state]")).toHaveAttribute("data-inquiry-state", "channels");
+    const channels = section.locator("[data-inquiry-channel]");
+    await expect(channels).toHaveCount(1);
+    await expect(channels.first()).toHaveAttribute("href", SYNTHETIC_ZALO);
+    await expect(channels.first()).toHaveAttribute("rel", "noopener noreferrer");
+
+    await page.getByTestId("brand-input").fill("Thương Hiệu Thử");
+    await section.locator("[data-inquiry-composer]").getByLabel("Số lượng dự kiến").fill("120");
+    await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined }));
+    await section.getByRole("button", { name: "Sao chép lời nhắn" }).click();
+    await page.waitForTimeout(300);
+
+    expect(requests.filter((url) => url.includes("zalo.me"))).toEqual([]);
+    expect(popups).toEqual([]);
+    await expect(section.locator("[data-inquiry-message]")).not.toHaveValue(/Thương Hiệu Thử/);
+  });
+});
