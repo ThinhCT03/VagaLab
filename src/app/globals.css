@@ -136,7 +136,8 @@ h2 {
 /* Reserve space under content while the storefront sticky bar is shown (below 768 px only). */
 @media (max-width: 767.98px) {
   body:has([data-sticky-bar]) {
-    padding-bottom: calc(var(--sticky-bar-height) + env(safe-area-inset-bottom));
+    /* +1px for the bar's top hairline, so the last line of content clears it. */
+    padding-bottom: calc(var(--sticky-bar-height) + 1px + env(safe-area-inset-bottom));
   }
 }
 
@@ -292,6 +293,24 @@ h2 {
 @media (max-width: 1023.98px) and (max-height: 780px) {
   .phone-fit {
     zoom: 0.8;
+  }
+}
+
+/* FAQ accordion: native <details>. Browsers with ::details-content animate the height; the rest
+   open instantly. The reduced-motion rule below shortens the transition to nothing. */
+@supports selector(::details-content) {
+  .faq-item {
+    interpolate-size: allow-keywords;
+  }
+  .faq-item::details-content {
+    block-size: 0;
+    overflow-y: clip;
+    transition:
+      block-size 220ms ease-out,
+      content-visibility 220ms allow-discrete;
+  }
+  .faq-item[open]::details-content {
+    block-size: auto;
   }
 }
 

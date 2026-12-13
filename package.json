@@ -17,6 +17,7 @@
     "types:worker": "wrangler types",
     "test": "vitest run --project node && vitest run --project worker",
     "test:e2e": "npm run build && playwright test",
+    "test:e2e:channels": "node scripts/e2e-channels.mjs",
     "worker:check": "wrangler deploy --dry-run --outdir .wrangler/dry-run",
     "screenshots": "npm run build && playwright test --config playwright.visual.config.ts"
   },

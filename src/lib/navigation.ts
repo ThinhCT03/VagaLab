@@ -1,7 +1,6 @@
 /**
  * Single navigation source for navbar, mobile menu and footer.
- * Every href must resolve to an existing route or anchor. Section anchors point at the
- * slice 2A stubs on the home page until slice 2B replaces them with full sections.
+ * Every href must resolve to an existing route or anchor on the home page.
  */
 export type NavItem = {
   label: string;
@@ -13,6 +12,8 @@ export const SECTION_IDS = {
   hardware: "hardware",
   playground: "playground",
   pricing: "pricing",
+  faq: "faq",
+  contact: "lien-he",
 } as const;
 
 export const PRIMARY_NAV: readonly NavItem[] = [
@@ -28,7 +29,11 @@ export const PORTAL_NAV: NavItem = { label: "Quản lý thẻ", href: "/manage",
 export const FOOTER_GROUPS: readonly { title: string; items: readonly NavItem[] }[] = [
   {
     title: "Sản phẩm",
-    items: PRIMARY_NAV.filter((item) => item.kind === "section"),
+    items: [
+      ...PRIMARY_NAV.filter((item) => item.kind === "section"),
+      { label: "Hỏi đáp", href: `/#${SECTION_IDS.faq}`, kind: "section" },
+      { label: "Liên hệ", href: `/#${SECTION_IDS.contact}`, kind: "section" },
+    ],
   },
   {
     title: "Hỗ trợ",

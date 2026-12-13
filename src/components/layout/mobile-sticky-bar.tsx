@@ -1,20 +1,17 @@
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { PORTAL_NAV } from "@/lib/navigation";
+import { resolveInquiry } from "@/lib/inquiry";
 import { publicConfig } from "@/lib/public-config";
 import { cn } from "@/lib/utils";
-
-const CHANNEL_LABEL = { zalo: "Zalo", messenger: "Messenger" } as const;
 
 /**
  * Storefront-only bottom bar below 768 px (docs/DESIGN_SYSTEM.md). Shows a verified contact
  * channel when configured, otherwise status text. Body padding is reserved in globals via :has().
+ * The label asks about the launch date; it never suggests an automatic notification signup.
  */
 export function MobileStickyBar() {
-  const channels = (Object.keys(CHANNEL_LABEL) as (keyof typeof CHANNEL_LABEL)[])
-    .map((key) => ({ key, url: publicConfig.contact[key] }))
-    .filter((channel): channel is { key: keyof typeof CHANNEL_LABEL; url: string } => channel.url !== null);
-  const primary = channels[0];
+  const primary = resolveInquiry(publicConfig).channels[0];
 
   return (
     <div
@@ -29,7 +26,7 @@ export function MobileStickyBar() {
             target="_blank"
             className={cn(buttonVariants({ variant: "primary", size: "md" }), "flex-1")}
           >
-            Nhận tin khi có mẫu · {CHANNEL_LABEL[primary.key]}
+            Hỏi ngày mở bán · {primary.label}
           </a>
         ) : (
           <p className="min-w-0 leading-tight">

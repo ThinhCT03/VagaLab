@@ -88,6 +88,21 @@ export const PRICING: PublicConfig["pricing"] = {
   ],
 };
 
+export type InquiryProduct = {
+  /** Short code used in copied inquiry messages. Proposed for the Rev 1.0 card; rename freely. */
+  sku: string;
+  name: string;
+  note: string;
+};
+
+/** Products a visitor can ask about. One today; the composer shows a choice once there are several. */
+export const INQUIRY_PRODUCTS: readonly [InquiryProduct, ...InquiryProduct[]] = [
+  { sku: "VL-SC1", name: "Signature NFC Card", note: "Gói Basic · gồm thẻ" },
+];
+
+/** Retail inquiry quantity. Larger orders belong on the B2B page. */
+export const INQUIRY_LIMITS = { minQuantity: 1, maxQuantity: 20 } as const;
+
 const vnd = new Intl.NumberFormat("vi-VN");
 
 /** "149.000đ", or "99.000–149.000đ" for a range. */

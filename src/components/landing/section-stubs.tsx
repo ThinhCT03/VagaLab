@@ -97,9 +97,7 @@ function TierColumn({ tier }: { tier: PriceTier }) {
 }
 
 export function PricingStub() {
-  const { pricing, contact } = publicConfig;
-  const channelUrl = contact.zalo ?? contact.messenger;
-  const channelName = contact.zalo ? "Zalo" : "Messenger";
+  const { pricing } = publicConfig;
   return (
     <Section id={SECTION_IDS.pricing} index="03" label="Bảng giá" title="Một phần cứng, nhiều cấp dịch vụ.">
       <p className="mt-6 max-w-2xl text-[17px]">
@@ -115,18 +113,15 @@ export function PricingStub() {
         ))}
       </div>
       <p className="mt-6 max-w-3xl text-[14px] text-text-secondary">{pricing.note}</p>
-      {channelUrl ? (
-        <p className="mt-6">
-          <a
-            href={channelUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center text-accent-gold underline-offset-4 hover:underline"
-          >
-            Nhận tin khi mở bán qua {channelName}
-          </a>
-        </p>
-      ) : null}
+      <p className="mt-6">
+        <a
+          href={`#${SECTION_IDS.contact}`}
+          data-testid="pricing-inquiry-link"
+          className="inline-flex min-h-11 items-center text-accent-gold underline-offset-4 hover:underline"
+        >
+          Hỏi về ngày mở bán
+        </a>
+      </p>
     </Section>
   );
 }

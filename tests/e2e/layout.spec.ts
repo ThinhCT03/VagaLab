@@ -100,6 +100,25 @@ test.describe("responsive storefront layout", () => {
         expect(a.x + a.width, `callout ${i + 1} ends on screen`).toBeLessThanOrEqual(size.width);
         for (const b of labels.slice(i + 1)) expect(overlaps(a, b), `callout ${i + 1} overlaps another`).toBe(false);
       }
+
+      // FAQ and inquiry: full touch targets, and the composer never sits on top of the inquiry steps.
+      const faqAndInquiry = page.locator(
+        "#faq summary, #lien-he button, #lien-he a:visible, #lien-he input[type='text'], [data-inquiry-composer] label:has(input[type='checkbox'])",
+      );
+      expect(await faqAndInquiry.count()).toBeGreaterThanOrEqual(15);
+      for (const target of await faqAndInquiry.all()) {
+        const b = await box(target);
+        const label = (await target.getAttribute("aria-label")) ?? (await target.innerText()).slice(0, 40);
+        expect(b.height, `touch target height: ${label}`).toBeGreaterThanOrEqual(44);
+        expect(b.width, `touch target width: ${label}`).toBeGreaterThanOrEqual(44);
+        expect(b.x + b.width, `on screen: ${label}`).toBeLessThanOrEqual(size.width);
+      }
+      const steps = await box(page.locator("#lien-he ol"));
+      const composer = await box(page.locator("[data-inquiry-composer]"));
+      expect(overlaps(steps, composer), "inquiry composer overlaps the steps").toBe(false);
+      expect(composer.x + composer.width, "composer ends on screen").toBeLessThanOrEqual(size.width);
+      await page.locator("#faq details").evaluateAll((items) => items.forEach((d) => d.setAttribute("open", "")));
+      await expectNoHorizontalOverflow(page);
     });
   }
 
