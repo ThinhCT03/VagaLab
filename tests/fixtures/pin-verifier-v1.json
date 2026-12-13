@@ -1,0 +1,28 @@
+{
+  "description": "Synthetic scrypt-v1 fixture. Test-only pepper and salts; never use in any deployed environment.",
+  "scheme": "scrypt-v1",
+  "params": {
+    "N": 16384,
+    "r": 8,
+    "p": 5,
+    "keyLength": 32
+  },
+  "pepperHex": "5e7a1b0c9d2e4f6a8b1c3d5e7f9a0b2c4d6e8f0a1b3c5d7e9f2a4b6c8d0e1f3a",
+  "cases": [
+    {
+      "pin": "012345",
+      "saltHex": "000102030405060708090a0b0c0d0e0f",
+      "verifierHex": "19eb3eb13c69084179cbf540afcfcfac8abe78cf276a536baf293f1664311cf7"
+    },
+    {
+      "pin": "000000",
+      "saltHex": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+      "verifierHex": "399563338bd24fad720130d876a47676bbfe9c26223d4174f627061da57148a7"
+    },
+    {
+      "pin": "987654",
+      "saltHex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "verifierHex": "deeaba20bdb3ce81551506bd3331def8532cd60e0ce28f4693d8d1984d91fd2f"
+    }
+  ]
+}

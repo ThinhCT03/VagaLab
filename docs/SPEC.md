@@ -1,0 +1,54 @@
+# VagaLab.vn · Product specification, Rev 1.1
+
+Working baseline for development · 2026-12-13. This supersedes the [Rev 1.0 transcript](project_idea/VagaLab-Rev1.md) for implementation. The [market brief](MARKET.md) distinguishes observations from hypotheses. Defaults here remain reversible until manufacturing or public commitments.
+
+## The product
+
+A black and gold PCB keychain or wallet card opens the owner's current destination from either NFC or a printed QR. A creator can change the destination between events without rewriting the chip. Anyone with the link can view public content. Management requires a separate secret. A tap never transfers money, grants ownership or reveals a location.
+
+Ship one software platform for both shapes. Pilot the keychain first. Keep each SKU disabled for purchase until its [hardware checks](HARDWARE.md), economics and service terms pass. No mandatory email, app, account or Web NFC permission. Internet is required for resolution.
+
+## Public routes
+
+| Route | User task and acceptance criteria |
+| --- | --- |
+| `/` | See physical product and price, simulate a tap, compare uses, choose a variant, contact the studio. Follow the [design guide](DESIGN_SYSTEM.md). |
+| `/docs` | Show where to hold a compatible unlocked phone, wait for the system prompt, open it, reposition or remove an obstructing case, try QR. Explain internet access, separated cards, first activation, changing PIN and safe handover. |
+| `/b2b` | Show a logo mockup marked “Minh họa”, ask for quantity, format, branding and date in a copyable inquiry. No invented MOQ, lead time, customer logo or team controls. |
+| `/privacy` | Explain public data, storage, optional bank details, session expiry, deletion, backup limits, order records, reporting and support. Insert verified operator details before launch. |
+| `/manage` | A static shell restores its session from the API. A query ID only pre-fills the ID input. Show which card is signed in. If IDs differ, offer logout before switching. Never silently edit the other card. |
+| `/t/{cardId}` | Worker resolves the same permanent HTTPS URL from NFC and QR. See [API](API.md) for response contracts. |
+
+## Owner journey
+
+1. A sealed insert holds a six-character ID and a separate six-digit PIN. Keep leading zeroes. The ID is public. PINs never appear on the tag, on the public QR or in a URL.
+2. First tap opens `/manage?cardId=8X92AZ&setup=1`. Verify both fields, choose Redirect or Bio, preview exactly what visitors will see and explicitly accept publication. A login alone leaves the card unclaimed.
+3. The first successful save activates the card. Show “Đã lưu thay đổi” only after the response. Offer the public link and a fresh tap test. A failed save keeps the draft in memory and allows retry. On conflict, offer reload with a warning before discarding edits.
+4. Dashboard shows public ID, status, total opens, preview, edit, Lost toggle, change PIN, logout and wipe. Expiry clears private UI and requests login. Never save private drafts in browser storage.
+5. Changing mode fully replaces the old destination. Confirm loss of the previous configuration. Lost temporarily hides the current destination. Returning restores it. A finder sees only the recovery note and call button.
+6. Wipe needs the current PIN and a destructive confirmation. Explain that content, recovery contact, consent and counter are removed while the current PIN stays valid. The factory PIN cannot be recovered after a change. Wipe signs out every session.
+7. For handover, wipe, set a fresh temporary PIN, pass it privately with the device and have the recipient immediately change it. No ownership claim via public ID. With a forgotten PIN, support can take an abuse report or discuss a replacement. No automated unlock, PIN disclosure or bypass. State this before purchase.
+
+## State model
+
+| Current state | Action | Result |
+| --- | --- | --- |
+| New | Provision unique ID and PIN | UNCLAIMED, empty |
+| UNCLAIMED | Save valid destination and consent | ACTIVE |
+| ACTIVE | Replace destination | ACTIVE, exactly one of REDIRECT or BIO |
+| ACTIVE | Enable Lost with recovery phone | LOST, previous destination retained privately |
+| LOST | Replace recovery details | LOST |
+| LOST | Disable Lost | ACTIVE, clear phone and note |
+| Any issued state | Wipe | UNCLAIMED, empty, counters reset |
+| Any issued state | Change PIN | Preserve state, invalidate sessions |
+
+All other transitions fail. Reject destination edits during LOST. A separate administrative suspension prevents public resolution and owner publication regardless of state. Allow login, logout, PIN change and wipe while suspended. Wipe cannot lift suspension.
+
+## Boundaries
+
+- Bio supports a display name, optional role and short bio, up to five labeled HTTPS links, a downloadable vCard and optional VietQR. Use initials for the avatar. vCard includes name, role and public links only.
+- VietQR is a public receiving aid. Require separate opt-in, show the exact bank and account for confirmation, generate locally and advise checking the recipient in the banking app. Do not collect amounts, banking credentials, confirmations or payment histories.
+- “Lượt mở” counts successful active and lost GET resolutions on a best-effort basis. QR, NFC, shared links, repeat opens and some bots are indistinguishable. No unique visitor or physical tap claims.
+- Retail pilot prices are 149.000đ single, 249.000đ pair, optional +50.000đ per personalization. Price and availability live in one config. Distinguish a quote from a confirmed order. Retail and corporate inquiries use Zalo or Messenger. No cart or checkout.
+- Defer GPS, Wi-Fi credentials, image uploads, shop links without verified destinations, team management, detailed analytics and account recovery. No dormant GPS endpoint, permission prompt or table.
+- Require approved warranty, delivery, returns, personalization proof, hosting term, renewal price and end-of-service policy before accepting orders. Provide owners a way to copy their configuration and explain that a locked URL depends on domain continuity.

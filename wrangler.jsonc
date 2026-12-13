@@ -1,0 +1,34 @@
+// Local development configuration only. No staging or production environment is defined yet:
+// see "Slice 1 deployment assumptions" in docs/ARCHITECTURE.md before adding one.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "vagalab-local",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./out",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/t/*"],
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  "vars": {
+    "APP_ORIGIN": "http://localhost:8787"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "vagalab-local",
+      // Placeholder for local Miniflare state only. It does not name a real D1 database.
+      "database_id": "00000000-0000-4000-8000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Secrets PIN_PEPPER_V1 and RATE_LIMIT_KEY come from local .dev.vars or test bindings.
+  "secrets": {
+    "required": ["PIN_PEPPER_V1", "RATE_LIMIT_KEY"]
+  }
+}

@@ -1,0 +1,33 @@
+# Dependencies and local builds
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+playwright-report/
+test-results/
+
+# Worker state and private configuration
+.wrangler/
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
+secrets/
+private-exports/
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Local logs and editor artifacts
+*.log
+~$*.docx
+.DS_Store
+Thumbs.db
+
+# Design review screenshots
+artifacts/

@@ -1,0 +1,18 @@
+{
+  "extends": "../worker/tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM"],
+    "types": ["node", "@cloudflare/vitest-plugin/types"],
+    "paths": {
+      "@shared/*": ["../shared/*"]
+    }
+  },
+  "include": [
+    "./**/*.ts",
+    "../worker/**/*.ts",
+    "../shared/**/*.ts",
+    "../worker-configuration.d.ts",
+    "../vitest.config.ts",
+    "../playwright.config.ts"
+  ]
+}

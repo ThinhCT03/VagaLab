@@ -1,0 +1,158 @@
+"use client";
+
+import { Nfc } from "lucide-react";
+import { createContext, useCallback, useContext, useEffect, useReducer, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { initialSimState, isLedLit, phaseDuration, simReducer, type SimState } from "./nfc-simulation";
+import { ANCHORS, project } from "./pcb-keychain/geometry";
+
+/** Fictitious public ID from docs/API.md. The simulation never navigates or contacts a server. */
+export const DEMO_TAP_URL = "vagalab.vn/t/8X92AZ";
+
+type SimContextValue = { state: SimState; trigger: () => void };
+
+const SimContext = createContext<SimContextValue | null>(null);
+
+function useSim(): SimContextValue {
+  const value = useContext(SimContext);
+  if (!value) throw new Error("NFC simulation components must be inside NfcSimulationProvider");
+  return value;
+}
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/** Owns the simulation state and exposes it to CSS through data-phase on a wrapping element. */
+export function NfcSimulationProvider({ children, className }: { children: ReactNode; className?: string }) {
+  const [state, dispatch] = useReducer(simReducer, initialSimState);
+
+  useEffect(() => {
+    const ms = phaseDuration(state);
+    if (ms === null) return;
+    const timer = window.setTimeout(() => dispatch({ type: "advance", cycle: state.cycle }), ms);
+    return () => window.clearTimeout(timer);
+  }, [state]);
+
+  const trigger = useCallback(() => dispatch({ type: "trigger", reducedMotion: prefersReducedMotion() }), []);
+
+  return (
+    <SimContext.Provider value={{ state, trigger }}>
+      <div data-nfc-sim data-phase={state.phase} className={className}>
+        {children}
+      </div>
+    </SimContext.Provider>
+  );
+}
+
+/** Primary hero action. Runs the simulation only: no Web NFC permission, no navigation. */
+export function TapButton({ className }: { className?: string }) {
+  const { trigger } = useSim();
+  return (
+    <Button size="lg" onClick={trigger} className={className} aria-describedby="nfc-sim-note" data-testid="tap-cta">
+      <Nfc aria-hidden="true" />
+      Chạm thử NFC
+    </Button>
+  );
+}
+
+const LED = project(ANCHORS.led);
+const FIELD = project(ANCHORS.antennaCenter);
+
+type ProductStageProps = {
+  art: ReactNode;
+  annotations?: ReactNode;
+  className?: string;
+};
+
+/** The product as a pressable surface with simulation overlays layered above the static art. */
+export function ProductStage({ art, annotations, className }: ProductStageProps) {
+  const { state, trigger } = useSim();
+  const showRings = state.phase === "field" && !state.reducedMotion;
+
+  return (
+    <div className={cn("sim-stage @container relative", className)} data-testid="product-stage">
+      <div className="sim-board absolute inset-0">{art}</div>
+
+      {annotations}
+
+      {/* LED illumination: warm cast on the board, bloom and lens hotspot. Compositor-only opacity. */}
+      <span
+        aria-hidden="true"
+        data-testid="sim-led"
+        data-lit={isLedLit(state.phase)}
+        className="sim-led pointer-events-none absolute block"
+        style={{ left: `${LED.left}%`, top: `${LED.top}%` }}
+      >
+        <span className="absolute top-0 left-0 block size-[46cqw] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,120,60,0.20)_0%,rgba(255,77,45,0.08)_38%,transparent_70%)]" />
+        <span className="absolute top-0 left-0 block size-[13cqw] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,214,150,0.95)_0%,rgba(255,140,64,0.65)_22%,rgba(255,77,45,0.22)_52%,transparent_72%)] mix-blend-screen" />
+        <span className="absolute top-0 left-0 block size-[2.2cqw] -translate-x-1/2 -translate-y-1/2 rounded-[1px] bg-[#fff1d6]" />
+      </span>
+
+      {/* NFC field rings around the antenna, restarted on every tap via the cycle key. */}
+      {showRings ? (
+        <span
+          key={state.cycle}
+          aria-hidden="true"
+          className="pointer-events-none absolute block"
+          style={{ left: `${FIELD.left}%`, top: `${FIELD.top}%`, transform: "rotate(-9deg) scaleY(0.94)" }}
+        >
+          {[0, 160, 320].map((delay) => (
+            <span
+              key={delay}
+              className="sim-ring absolute top-0 left-0 block size-[78cqw] rounded-full border border-accent-gold/60"
+              style={{ animationDelay: `${delay}ms` }}
+            />
+          ))}
+        </span>
+      ) : null}
+
+      {/* Simulated phone system prompt. Not a link and not focusable. */}
+      <div
+        aria-hidden="true"
+        data-testid="sim-notification"
+        className="sim-notification absolute top-[2%] left-1/2 z-10 w-[min(calc(100vw-40px),340px)] -translate-x-1/2"
+      >
+        <div className="flex items-start gap-3 rounded-[14px] border border-border-subtle bg-bg-surface-hover px-3.5 py-3 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.7)]">
+          <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-[9px] bg-accent-gold text-bg-primary">
+            <Nfc className="size-5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center justify-between gap-2">
+              <span className="mono-label text-[10px] text-text-secondary">Thẻ NFC · bây giờ</span>
+              <span className="mono-label rounded-[3px] border border-accent-gold/50 px-1.5 py-px text-[9px] text-accent-gold">
+                Mô phỏng
+              </span>
+            </span>
+            <span className="mt-1 block text-[14px] leading-snug font-semibold text-text-primary">
+              Mở “{DEMO_TAP_URL}”
+            </span>
+            <span className="block text-[13px] leading-snug text-text-secondary">Chạm để mở trong trình duyệt</span>
+          </span>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onClick={trigger}
+        aria-label="Chạm vào móc khóa để thử NFC (mô phỏng)"
+        aria-describedby="nfc-sim-note"
+        data-testid="product-trigger"
+        className="sim-trigger absolute inset-[8%_14%_6%_14%] cursor-pointer rounded-[28px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-gold"
+      />
+    </div>
+  );
+}
+
+/** Screen-reader status for the simulation result. */
+export function SimulationStatus() {
+  const { state } = useSim();
+  return (
+    <p className="sr-only" aria-live="polite" data-testid="sim-status">
+      {state.phase === "notify"
+        ? `Mô phỏng: điện thoại nhận thẻ NFC và đề xuất mở ${DEMO_TAP_URL}. Không có điều hướng thật.`
+        : ""}
+    </p>
+  );
+}

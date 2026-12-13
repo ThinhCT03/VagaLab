@@ -1,0 +1,46 @@
+{
+  "name": "vagalab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build && node scripts/alias-export-segments.mjs",
+    "preview": "wrangler dev --port 8787",
+    "db:local": "wrangler d1 migrations apply DB --local",
+    "dev-vars:init": "node scripts/init-dev-vars.mjs",
+    "lint": "eslint .",
+    "typecheck": "next typegen && wrangler types --check && tsc -p tsconfig.json --noEmit && tsc -p worker/tsconfig.json --noEmit && tsc -p tests/tsconfig.json --noEmit",
+    "types:worker": "wrangler types",
+    "test": "vitest run --project node && vitest run --project worker",
+    "test:e2e": "npm run build && playwright test",
+    "worker:check": "wrangler deploy --dry-run --outdir .wrangler/dry-run",
+    "screenshots": "npm run build && playwright test --config playwright.visual.config.ts"
+  },
+  "dependencies": {
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "lucide-react": "1.91.0",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwind-merge": "3.7.3"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.11.3",
+    "@playwright/test": "1.66.0",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2",
+    "wrangler": "4.173.1"
+  }
+}
