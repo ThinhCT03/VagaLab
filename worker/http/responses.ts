@@ -37,6 +37,11 @@ export function jsonResponse(request: Request, payload: unknown, status = 200): 
   });
 }
 
+/** 204 with the private headers and no body. */
+export function noContent(): Response {
+  return new Response(null, { status: 204, headers: withPrivateHeaders({}) });
+}
+
 export function jsonError(request: Request, code: ApiErrorCode, field?: string): Response {
   const body: ApiErrorBody = { error: field ? { code, field } : { code } };
   return jsonResponse(request, body, API_ERROR_STATUS[code]);

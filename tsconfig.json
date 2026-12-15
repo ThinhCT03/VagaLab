@@ -49,6 +49,7 @@
     "worker",
     "tests",
     "scripts",
-    "out"
+    "out",
+    ".build"
   ]
 }

@@ -18,6 +18,8 @@
   "vars": {
     "APP_ORIGIN": "http://localhost:8787"
   },
+  // Hourly purge of expired sessions and limiter buckets (worker/index.ts "scheduled").
+  "triggers": { "crons": ["17 * * * *"] },
   "d1_databases": [
     {
       "binding": "DB",

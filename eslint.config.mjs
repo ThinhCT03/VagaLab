@@ -8,6 +8,7 @@ export default defineConfig([
   globalIgnores([
     ".next/**",
     "out/**",
+    ".build/**",
     "build/**",
     ".wrangler/**",
     "node_modules/**",
@@ -35,6 +36,24 @@ export default defineConfig([
             { group: ["**/scripts/**"], message: "Operator tooling stays out of browser bundles." },
           ],
         },
+      ],
+    },
+  },
+  {
+    // The owner portal keeps PINs, tokens and card data in memory only (docs/SECURITY.md).
+    files: ["src/components/portal/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-globals": [
+        "error",
+        { name: "localStorage", message: "No browser storage in the owner portal." },
+        { name: "sessionStorage", message: "No browser storage in the owner portal." },
+        { name: "indexedDB", message: "No browser storage in the owner portal." },
+      ],
+      "no-restricted-properties": [
+        "error",
+        { object: "window", property: "localStorage", message: "No browser storage in the owner portal." },
+        { object: "window", property: "sessionStorage", message: "No browser storage in the owner portal." },
+        { object: "document", property: "cookie", message: "The session cookie is HttpOnly; the portal never reads or writes cookies." },
       ],
     },
   },

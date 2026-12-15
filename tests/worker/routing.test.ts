@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { env, exports } from "cloudflare:workers";
 import worker from "../../worker/index";
+import { testContext } from "./auth-helpers";
 
 const ORIGIN = "http://localhost:8787";
 
@@ -42,7 +43,7 @@ describe("GET /api/health", () => {
   });
 
   it("fails closed when a secret is missing", async () => {
-    const response = await worker.fetch(incoming("/api/health"), { ...env, PIN_PEPPER_V1: "" });
+    const response = await worker.fetch(incoming("/api/health"), { ...env, PIN_PEPPER_V1: "" }, testContext());
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({ error: { code: "TEMPORARILY_UNAVAILABLE" } });
   });
@@ -53,7 +54,7 @@ describe("GET /api/health", () => {
         all: () => Promise.reject(new Error("D1_ERROR: no such table: cards")),
       }),
     } as unknown as D1Database;
-    const response = await worker.fetch(incoming("/api/health"), { ...env, DB: failingDb });
+    const response = await worker.fetch(incoming("/api/health"), { ...env, DB: failingDb }, testContext());
     expect(response.status).toBe(503);
     expectPrivateHeaders(response);
     expect(await response.json()).toEqual({ error: { code: "TEMPORARILY_UNAVAILABLE" } });

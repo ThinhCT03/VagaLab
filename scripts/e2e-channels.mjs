@@ -6,6 +6,9 @@
  * 2. Runs tests/e2e/inquiry-channels.spec.ts (and, with --screenshots, the inquiry and /b2b visual captures).
  * 3. Always rebuilds the normal export afterwards, so out/ never keeps the synthetic channel.
  *
+ * With --isolated the same steps use the isolated build (.build/site/out, scripts/isolated-build.mjs)
+ * for hosts where the root .next or out folders cannot be rewritten.
+ *
  * The synthetic values are placeholders, not VagaLab's channels. Extra arguments go to Playwright.
  */
 import { spawnSync } from "node:child_process";
@@ -19,7 +22,9 @@ const SYNTHETIC = {
 
 const args = process.argv.slice(2);
 const screenshots = args.includes("--screenshots");
-const playwrightArgs = args.filter((arg) => arg !== "--screenshots");
+const isolated = args.includes("--isolated");
+const playwrightArgs = args.filter((arg) => arg !== "--screenshots" && arg !== "--isolated");
+const build = (env) => (isolated ? run("node", ["scripts/isolated-build.mjs"], env) : run("npm", ["run", "build"], env));
 
 function run(command, commandArgs, env) {
   const result = spawnSync(command, commandArgs, { stdio: "inherit", env, shell: process.platform === "win32" });
@@ -32,8 +37,8 @@ function normalEnv() {
   return env;
 }
 
-const syntheticEnv = { ...process.env, ...SYNTHETIC };
-let status = run("npm", ["run", "build"], syntheticEnv);
+const syntheticEnv = { ...process.env, ...SYNTHETIC, ...(isolated ? { VAGALAB_E2E_WRANGLER_CONFIG: ".build/wrangler.jsonc" } : {}) };
+let status = build(syntheticEnv);
 if (status === 0) {
   status = run("npx", ["playwright", "test", "tests/e2e/inquiry-channels.spec.ts", ...playwrightArgs], syntheticEnv);
 }
@@ -54,7 +59,7 @@ if (status === 0 && screenshots) {
   );
 }
 
-console.log("\nRebuilding the normal export so out/ holds the shipped configuration…");
-const restore = run("npm", ["run", "build"], normalEnv());
-if (restore !== 0) console.error("Normal rebuild failed: run `npm run build` before previewing.");
+console.log(`\nRebuilding the normal export so ${isolated ? ".build/site/out" : "out/"} holds the shipped configuration…`);
+const restore = build(normalEnv());
+if (restore !== 0) console.error(`Normal rebuild failed: run \`npm run ${isolated ? "build:isolated" : "build"}\` before previewing.`);
 process.exit(status !== 0 ? status : restore);

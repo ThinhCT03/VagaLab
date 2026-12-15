@@ -10,7 +10,9 @@ export function collectConsoleErrors(page: Page): string[] {
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("response", (response) => {
     // Document status is asserted by each test; this catches failing subresources and prefetches.
-    if (response.status() >= 400 && !response.request().isNavigationRequest()) {
+    // /manage asks GET /api/auth/session on load; 401 is the documented signed-out answer (docs/API.md).
+    const signedOutCheck = response.status() === 401 && new URL(response.url()).pathname === "/api/auth/session";
+    if (response.status() >= 400 && !response.request().isNavigationRequest() && !signedOutCheck) {
       errors.push(`${response.status()} ${new URL(response.url()).pathname}`);
     }
   });

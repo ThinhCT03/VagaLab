@@ -7,6 +7,8 @@ const PORT = 8788;
 const ORIGIN = `http://localhost:${PORT}`;
 const STATE = ".wrangler/e2e-state";
 const pepper = randomBytes(32).toString("hex");
+// Set by scripts/e2e-isolated.mjs to serve the isolated export (.build/site/out) instead of out/.
+const wranglerConfig = process.env.VAGALAB_E2E_WRANGLER_CONFIG ? ` --config ${process.env.VAGALAB_E2E_WRANGLER_CONFIG}` : "";
 const rateLimitKey = randomBytes(32).toString("hex");
 
 export default defineConfig({
@@ -25,8 +27,8 @@ export default defineConfig({
   ],
   webServer: {
     command:
-      `npx wrangler d1 migrations apply DB --local --persist-to ${STATE} && ` +
-      `npx wrangler dev --port ${PORT} --persist-to ${STATE} --show-interactive-dev-session=false ` +
+      `npx wrangler d1 migrations apply DB --local${wranglerConfig} --persist-to ${STATE} && ` +
+      `npx wrangler dev${wranglerConfig} --port ${PORT} --persist-to ${STATE} --show-interactive-dev-session=false ` +
       `--var APP_ORIGIN:${ORIGIN} --var PIN_PEPPER_V1:${pepper} --var RATE_LIMIT_KEY:${rateLimitKey}`,
     url: `${ORIGIN}/api/health`,
     reuseExistingServer: false,
