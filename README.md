@@ -1,8 +1,14 @@
 # VagaLab.vn
 
-Bộ tài liệu khởi tạo dự án VagaLab Signature NFC Card, thẻ NFC PCB Art · 13/12/2026. Đã có Slice 1 (khung Next static export, Worker, D1 local, dữ liệu giả) Slice 2 (trang chủ, /docs, /b2b, bản nháp /privacy) và Slice 3A (migration 0002, vòng đời thẻ, lớp truy cập dữ liệu, chỉ kiểm thử với dữ liệu giả) chạy local. Chưa có hạ tầng staging hoặc production.
+Bộ tài liệu khởi tạo dự án VagaLab Signature NFC Card, thẻ NFC PCB Art · 13/12/2026. Đã có Slice 1 (khung Next static export, Worker, D1 local, dữ liệu giả) Slice 2 (trang chủ, /docs, /b2b, bản nháp /privacy) Slice 3A (migration 0002, vòng đời thẻ, lớp truy cập dữ liệu, chỉ kiểm thử với dữ liệu giả) Slice 3B (công cụ vận hành tạo lô thẻ giả SYNTHETIC trong D1 local riêng) và Slice 3C (quy trình QA, phát hành, cách ly, tạm khóa, thu hồi, hủy lô, diễn tập sự cố và sao lưu/khôi phục D1 local, xem docs/RUNBOOK.md) chạy local. Chưa có hạ tầng staging hoặc production.
+
+Slice 4 (đăng nhập chủ thẻ bằng ID và PIN, phiên, đổi PIN, giới hạn số lần thử) và Slice 5 (kích hoạt thẻ, chuyển hướng trực tiếp qua `/t/{id}`, sửa đích, đếm lượt mở, xóa dữ liệu thẻ) đã chạy và kiểm thử local với thẻ giả. Bio, vCard, VietQR và chế độ báo mất thuộc Slice 6.
 
 Chạy local: `npm ci`, `npm run dev-vars:init` (tạo `.dev.vars` với khóa ngẫu nhiên), `npm run db:local`, `npm run build`, `npm run preview` rồi mở http://localhost:8787. Kiểm tra migration qua Wrangler trong thư mục tạm: `npm run db:verify`.
+
+Lô thẻ giả (chỉ local, không bao giờ là thẻ thật): `npm run operator:init` rồi `npm run issue:synthetic -- --sku VL-SC1 --revision 1.0 --count 10`. Lô kết thúc ở RECONCILED, thẻ vẫn PROVISIONED. Hướng dẫn đầy đủ: [docs/OPERATOR.md](docs/OPERATOR.md).
+
+Thử luồng chủ thẻ với thẻ giả trong thư mục tạm riêng: `npm run test:e2e:auth`. Nếu `npm run build` báo EPERM (thư mục build thuộc tài khoản Windows khác), thêm `-- --isolated`. Để mở thử trên trình duyệt, chạy `npm run test:e2e:auth -- --isolated --serve` rồi vào http://localhost:8789. Các lệnh build tách riêng: `npm run build:isolated` và `npm run test:e2e:isolated`.
 
 ## Bắt đầu với Claude Code
 
@@ -22,6 +28,9 @@ Mở thư mục gốc. Claude dùng [CLAUDE.md](CLAUDE.md) và [cấu hình quy�
 | Request, response, quyền truy cập, mã lỗi | [API](docs/API.md) |
 | Schema SQL và cập nhật đồng thời | [Database](docs/DATABASE.md) |
 | PIN, cấp thẻ, bảo vệ dữ liệu, rà soát pháp lý | [Security](docs/SECURITY.md) |
+| Công cụ vận hành: lập, nhập và đối soát lô thẻ giả | [Operator](docs/OPERATOR.md) |
+| Quy trình QA, phát hành, xử lý sự cố lô thẻ giả | [Runbook](docs/RUNBOOK.md) |
+| Kế hoạch staging (chưa tạo, chờ duyệt) | [Staging](docs/STAGING.md) |
 | Thứ tự triển khai và điều kiện mở bán | [Roadmap](docs/ROADMAP.md) |
 
 Quyết định kỹ thuật trong Rev 1.1 là phương án đề xuất để triển khai nhất quán. Giá và ngưỡng kinh doanh là giả thuyết cần thử. Báo giá, mẫu mạch, kết quả kiểm thử thiết bị, liên hệ bán hàng và chính sách dịch vụ còn chờ xác nhận.

@@ -1,6 +1,6 @@
 # Development roadmap and release gates
 
-As of 2026-12-14 slices 1 and 2 (2A, the Signature card redesign, 2B, 2C and 2D) and slice 3A are verified locally. Continue with slice 3B. A checkbox means verified work. Record evidence and remaining blockers with each completed slice.
+As of 2026-12-15 slices 1 and 2 (2A, the Signature card redesign, 2B, 2C and 2D), slices 3A, 3B and 3C, and slice 4 are verified locally. The slice 5 software flow is also verified locally, and its checkbox waits for the disposable-unit QR and NFC test. 3B, 3C, 4 and 5 are uncommitted. Continue with staging and hardware checks for slice 5, or with slice 6. A checkbox means verified work. Record evidence and remaining blockers with each completed slice.
 
 - [x] **0 · Planning** — Product scope, market comparison, architecture, API, data model, security decisions, design tokens and hardware test plan documented. Actual demand and runtime readiness remain unverified.
 - [x] **1 · Foundation and feasibility** — Preserve existing docs. Scaffold Next static export, TypeScript, npm scripts, Worker entry, local D1 and separate test environments. Prove asset routing, a synthetic Worker response, local schema and matching Node/Worker crypto fixture. Build and preview locally. Record deployment assumptions. Verified locally 2026-12-13; see the slice 1 handoff below and [the architecture record](ARCHITECTURE.md#slice-1-implementation-record-and-deployment-assumptions). Staging crypto timing remains open.
@@ -12,10 +12,25 @@ As of 2026-12-14 slices 1 and 2 (2A, the Signature card redesign, 2B, 2C and 2D)
   - [x] **2D · Supporting pages** — Static content for `/docs` (tap position, system prompt, QR fallback, first activation, PIN change, safe handover), `/b2b` (mockup marked “Minh họa”, copyable quantity/format/branding/date inquiry) and a `/privacy` draft whose operator details stay visibly unfilled. No legal, MOQ, lead-time or customer claims. Also replaced free-form `?ma=` codes with a config allowlist. Verified locally 2026-12-13; see the slice 2D handoff below.
 - [ ] **3 · Data and issuance** — Migrations, synthetic batch generation, duplicate handling, first login fixtures, rehearsed recovery and protected print handoff. No production batch before release checks. Split into three parts after the 3A architecture review.
   - [x] **3A · Database and data access layer** — Migration 0002 (hardware revisions, batches, operator lifecycle PROVISIONED/ISSUED/QUARANTINED/RETIRED, append-only operator events applied by triggers, permanent IDs, issuance gate, session guard, empty-table precondition), migration checksums, cumulative reference schema with structure and behaviour drift tests, `worker/db/` repositories, shared DTOs, manifest v1 and synthetic fixtures. Verified locally 2026-12-14; see the slice 3A handoff below.
-  - [ ] **3B · Local synthetic issuance and batches** — `scripts/operator/` (Node only): batch plan with CSPRNG IDs and PINs, scrypt-v1 verifiers with a test pepper, manifest, import SQL, public manifest CSV and an encrypted private insert file outside the repository; reconciliation with `assessImport`; pilot cap 100; refuses `--remote`. Local D1 only, plus an opt-in local seed for `npm run preview`. Decide how Node runs TypeScript tooling (explicit `.ts` imports in `shared/` and `worker/crypto/`, or a `tsx` dev dependency).
-  - [ ] **3C · Manufacturing workflow and integration tests** — QA, issue, quarantine, suspend and retire tooling over `operator_events`; incomplete-import and void drills; replay and reprint attempts; a local `wrangler d1 export` restore rehearsal; operator runbook in SECURITY and HARDWARE; end-to-end synthetic batch → ISSUED with Worker route regression.
-- [ ] **4 · Authentication** — Verification, throttling, session restore, logout, PIN rotation, origin checks. Test separate owners and concurrent requests, expiry and leading zeroes.
-- [ ] **5 · First working tag** — Unclaimed → login → consent → activate → 302 → update → wipe → setup. Test QR and NFC on a disposable unit, ensure no stale reads, cross-card writes or lingering sessions.
+  - [x] **3B · Local synthetic issuance and batches** — `scripts/operator/` (Node only, run directly through native type stripping with explicit `.ts` imports; no `tsx`). The tooling covers:
+    - CSPRNG card IDs and PINs, scrypt-v1 verifiers with a synthetic pepper, and manifest v1.
+    - An atomic import into an isolated local D1 (`.wrangler/operator-state`).
+    - Reconciliation with explicit batch ID, purpose, identity, manifest and credential checks before `assessImport`.
+    - A public SYNTHETIC manufacturing CSV with `.invalid` test URLs, and AES-256-GCM sealed import material and activation inserts outside the repository.
+    - The pilot cap of 100, and refusal of `--remote`, non-synthetic purposes and protected databases.
+    - An optional dev seed.
+
+    Verified locally 2026-12-14; see the slice 3B handoff below and [OPERATOR](OPERATOR.md).
+  - [x] **3C · Manufacturing workflow and integration tests** — QA, issue, quarantine, suspend and retire tooling over `operator_events`; incomplete-import and void drills; replay and reprint attempts; a local `wrangler d1 export` restore rehearsal; operator runbook in SECURITY and HARDWARE; end-to-end synthetic batch → ISSUED with Worker route regression. Delivered as:
+    - `operator:{qa,issue-card,quarantine,suspend,unsuspend,retire,void,complete,cards}` over the existing event kinds, with reviewed reason codes, idempotent repeats and outcomes decided by read-back.
+    - `operator:drill` (incomplete import, uncertain import, uncertain event) and `operator:complete --after-review`.
+    - `operator:rehearse-restore` in a separate temporary state.
+    - The [operator runbook](RUNBOOK.md), linked from SECURITY and HARDWARE.
+    - A workerd test that drives a batch to ISSUED and checks `/t/{id}` stays the generic 404.
+
+    Verified locally 2026-12-14; see the slice 3C handoff below. Reprints are covered only by procedure: no command prints or reprints inserts, and a retired card's PIN no longer verifies.
+- [x] **4 · Authentication** — Verification, throttling, session restore, logout, PIN rotation, origin checks. Test separate owners and concurrent requests, expiry and leading zeroes. Verified locally 2026-12-15 on synthetic cards; see the slice 4 handoff below. The static export was built through `npm run build:isolated` because the normal build is blocked by folder permissions. Staging (scrypt under load, real `CF-Connecting-IP`, HTTPS cookies, other browsers) is still open, so authentication is not production-ready.
+- [ ] **5 · First working tag** — Unclaimed → login → consent → activate → 302 → update → wipe → setup. Test QR and NFC on a disposable unit, ensure no stale reads, cross-card writes or lingering sessions. Software flow verified locally 2026-12-15 in Chromium with synthetic cards; see the slice 5 handoff below. Still open: the QR and NFC test on a disposable unit, which needs an HTTPS host the phone can reach, and real browsers.
 - [ ] **6 · Bio and Lost** — Profile, vCard, optional offline VietQR, emergency call and restoration. Test stale subresources, blocked links, copy failure and lost phone removal.
 - [ ] **7 · Supporting pages: policies and verification** — Builds on the 2D content. Service terms, reporting and suspension, verified operator and processor details in privacy (replace every `PendingField`), Vietnamese legal review of the `/privacy` draft before it is called a policy, and real B2B inquiry handling. Verify each claim on every supporting page against actual hardware, operator policies and processors.
 - [ ] **8 · Pilot release** — Execute the checks below, then run the [market experiment](MARKET.md). Record costs, outcomes and keep/change decisions before scaling.
@@ -39,7 +54,7 @@ As of 2026-12-14 slices 1 and 2 (2A, the Signature card redesign, 2B, 2C and 2D)
 | Public CTA | Verified Zalo, Messenger, contact and operator details | Preview only, no placeholder links |
 | Selling a SKU | Finished sample, supplier quotes, packaging, warranty, fees, service term, domains, continuity budget and legal review | Show prototype and indicative price |
 | Deployment | Controlled domains, secret provisioning, scoped D1, restore drill, spend alerts, staging crypto and rate-limit measurements | Local synthetic data only |
-| Issuance | Batch reconciliation tooling (3B), private print process, working resolver, approved operator and support procedure. The database gate (lifecycle, events, manifest) exists since 3A. | Disposable test cards only |
+| Issuance | Production batch tooling and key custody (3B covers synthetic batches only), private print process, working resolver, approved operator and support procedure. The database gate (lifecycle, events, manifest) exists since 3A. | Disposable test cards only |
 | Enabling VietQR | Offline encoding validated across supported banks, opt-in and privacy reviewed | Keep optional section disabled |
 
 | Pro analytics | Privacy decision: DATABASE.md forbids a per-visit table; at most aggregate daily counters | No analytics tables or tracking |
@@ -49,7 +64,7 @@ As of 2026-12-14 slices 1 and 2 (2A, the Signature card redesign, 2B, 2C and 2D)
 
 ## Session handoff
 
-Daily summaries: [2026-12-14](handoff/2026-12-14.md).
+Daily summaries: [2026-12-14](handoff/2026-12-14.md), [2026-12-15](handoff/2026-12-15.md).
 
 Planning handoff, 2026-12-13 · The reference SQL ran on SQLite 3.50.4 in memory. Sixteen invalid writes were rejected. A stale update and delayed counter write affected zero rows, the previous session epoch no longer matched, and suspension survived wipe. These checks exercised the schema and sample statements. Worker code, D1 migrations, UI, physical samples and external integrations still require their own tests.
 
@@ -191,3 +206,229 @@ Slice 3A handoff, 2026-12-14 · Windows 10, Node 24.11.0, SQLite 3.50.4 (Node), 
   - The manifest hash is checked by tooling, not SQL, because SQLite has no SHA-256 function.
   - Retirement does not clear `issued_at` or the QA record, by design, for audit.
 - **Next item.** Slice 3B · local synthetic issuance and batches.
+
+Slice 3B handoff, 2026-12-14 · Windows 10, Node 24.11.0, Wrangler 4.173.1. Local synthetic data only. No deployment, remote D1, commit or push. `.wrangler/state` (preview, still on 0001) and `.wrangler/e2e-state` were not changed by the operator tooling: their metadata snapshots were identical before and after the demonstration, and a test asserts the same.
+
+- **Built.**
+  - `scripts/operator/`:
+    - `cli.ts`, `args.ts`, `paths.ts`, `home.ts`, `generate.ts`, `plan.ts`, `sealed.ts`, `artifacts.ts`, `journal.ts`, `assess.ts`, `import.ts`, `reconcile.ts`, `runtime.ts` and `output.ts`
+    - `errors.ts`
+    - `db/{port,queries,state,local-d1}.ts` and `commands/{batch,inspect,setup,files}.ts`
+    - `tsconfig.json`
+  - npm scripts `operator`, `operator:{init,plan,import,reconcile,status,list,seed,inserts,cleanup,reset}`, `issue:synthetic` and `preview:seed`.
+  - `tests/support/operator.ts` and `tests/unit/operator/{args,generate,plan-artifacts,import-reconcile,isolation,cli-node}.test.ts`.
+  - `docs/OPERATOR.md`.
+- **Changed.**
+  - Explicit `.ts` relative imports in `shared/manifest.ts`, `shared/dto.ts` and `worker/crypto/pin-verifier.ts`.
+  - `allowImportingTsExtensions` in `tsconfig.json` and `worker/tsconfig.json`.
+  - `tests/tsconfig.json` includes the operator code, and `npm run typecheck` adds the operator project.
+  - ESLint boundary for `scripts/operator/`.
+  - Docs: DATABASE, SECURITY, ARCHITECTURE, README and this file.
+- **Decision.** Node runs the TypeScript tooling natively with explicit `.ts` imports, as approved. Direct `node` imports of `shared/manifest.ts` and `worker/crypto/pin-verifier.ts` failed with `ERR_MODULE_NOT_FOUND` before the change and now load. A test spawns plain `node` for both and for the CLI.
+- **Results.**
+  - `npm run typecheck` and `npm run lint` pass.
+  - `npm test`: Node 344/344 (238 earlier plus 106 operator tests) and workerd 35/35. The operator suite covers:
+    - arguments and the 100 cap
+    - collisions, retired IDs included
+    - leading-zero PINs with real scrypt-v1 round trips
+    - manifest determinism
+    - sealed-file tampering
+    - no secrets in public files or output
+    - replay prevention, refused atomic imports, uncertain outcomes and failed reads (never ABSENT)
+    - INCOMPLETE and MISMATCH (hash, verifier, count, extra card), wrong observed batch ID, PROTOTYPE purpose, VOID and idempotent RECONCILED
+    - protected paths and remote flags
+    - a real local D1 run of the CLI in temporary directories
+  - `npm run db:verify` 20/20.
+  - `npm run build` passes. `npm run worker:check` is 8.93 KiB (unchanged). `out/` and `.wrangler/dry-run` contain no operator markers.
+  - `npm run test:e2e` passed 180 with 26 skipped by design. `npm run test:e2e:channels` passed 8/8 and rebuilt the normal site.
+- **Demonstration.** `npm run operator:init` then `npm run issue:synthetic -- --sku VL-SC1 --revision 1.0 --count 10` produced B0-1 in `.wrangler/operator-state`:
+  - The batch is RECONCILED with purpose SYNTHETIC.
+  - All 10 cards are PROVISIONED/UNCLAIMED, scrypt-v1, with no sessions.
+  - The events are BATCH_IMPORTED then BATCH_RECONCILED by `op-synthetic`.
+  - The import material was deleted after reconciliation. The public CSV and sealed inserts are in `~/.vagalab-operator/synthetic/batches/B0-1/`.
+  - `npm run operator:seed` created B0-2 (3 cards) in `.wrangler/dev-seed-state`. Served by `wrangler dev --persist-to` on 8788, its card returned 404 like an unknown ID.
+  - The normal preview on 8787 was restarted after the last build: all routes 200, the CSS matches `out/`, `/api/health` ok.
+- **Open risks.**
+  - The artifact key sits beside the sealed files in the operator home. That is adequate only for synthetic data; production key custody and print handoff are undesigned.
+  - The seed uses the operator's synthetic pepper, not the preview's `PIN_PEPPER_V1`, so slice 4 login tests must align them.
+  - File modes are advisory on Windows.
+  - Linux and macOS are untested.
+  - The CLI relies on Wrangler's `getPlatformProxy` and its `v3` persistence layout. Recheck both after Wrangler upgrades; the adapter refuses a missing database rather than creating one.
+- **Next item.** Slice 3C · QA, issue, quarantine, suspend, retire and void tooling over `operator_events`, incomplete-import completion and void drills, restore rehearsal and the operator runbook.
+
+Slice 3C handoff, 2026-12-14 · Windows 10, Node 24.11.0, Wrangler 4.173.1. Local synthetic data only. No deployment, remote D1, commit or push. The demonstrations and tests ran in temporary state directories. `.wrangler/state`, `.wrangler/e2e-state`, `.wrangler/operator-state`, `.wrangler/dev-seed-state` and `~/.vagalab-operator/synthetic` were not targeted, reset or deleted. A test checks the protected states' snapshots are unchanged.
+
+- **Built.**
+  - `scripts/operator/`:
+    - `lifecycle.ts`, `reasons.ts`, `void.ts`, `complete.ts`, `faults.ts` and `restore.ts`
+    - `commands/{lifecycle,drill,restore}.ts`
+  - npm scripts `operator:{qa,issue-card,quarantine,suspend,unsuspend,retire,void,complete,cards,drill,rehearse-restore}`.
+  - Tests:
+    - `tests/unit/operator/lifecycle.test.ts` (28) and `restore.test.ts` (4)
+    - `cli-lifecycle-node.test.ts` (5, real local D1 through plain `node`)
+    - `tests/worker/issuance.test.ts` (4, workerd)
+  - `docs/RUNBOOK.md`.
+- **Changed.**
+  - Operator modules:
+    - `errors.ts`: the trigger messages added to the safe database reasons.
+    - `db/queries.ts`: card and event reads and the event statements; the import statements split for completion.
+    - `db/state.ts`: `runLocalWrangler` and `createEmptyState`.
+    - `journal.ts`: a `VOIDED` entry.
+    - `commands/inspect.ts`: later lifecycles in `list`; VOID plus a journalled void counts as consistent in `status`.
+    - `commands/batch.ts` and `reconcile.ts`: next-step hints.
+    - `args.ts` and `cli.ts`: the new commands, flags and help.
+  - `package.json` and `isolation.test.ts`: the new commands are also refused against protected states.
+  - Docs: OPERATOR, DATABASE, SECURITY, HARDWARE, ARCHITECTURE, README and this file.
+- **Decisions.**
+  - The tooling uses only the event kinds and triggers of migration 0002; there is no migration 0003.
+  - Reason codes are narrowed in tooling, not SQL.
+  - A repeat is reported as "no change" and writes nothing. An invalid transition exits 6 and writes nothing.
+  - Retirement and void without `--yes` are dry runs.
+  - An INCOMPLETE batch may be completed only from its own sealed plan after `--after-review`. A MISMATCH can only be voided.
+  - A void is refused once any card was ever issued; such cards are retired one by one.
+- **Results.**
+  - `npm run typecheck` and `npm run lint` pass.
+  - `npm test`: Node 381/381 in 26 files (344 earlier plus 37) and workerd 39/39 in 6 files (35 plus 4). The new tests cover:
+    - the full workflow and dry runs
+    - duplicate operations
+    - invalid transitions, including a stale read refused by the trigger
+    - reason codes, lowercase IDs, batch membership and the SYNTHETIC guard
+    - replayed events, and import replays after reconcile and after void (exit 6)
+    - permanent retirement: the PIN no longer verifies, sessions end, the ID cannot be reinserted, the batch cannot be voided
+    - uncertain event and void outcomes
+    - all three drills and completion
+    - no PIN material in any output
+  - `cli-lifecycle-node.test.ts` takes about 1 min 45 s.
+  - `npm run db:verify` 20/20.
+  - `npm run build` passes. `npm run worker:check` is 8.93 KiB, gzip 3.63 KiB (unchanged). `out/` and `.wrangler/dry-run` contain no operator markers.
+  - `npm run test:e2e` was not run: slice 3C changes no route, page or Worker code. The workerd issuance test covers `/t/{id}` for every lifecycle instead.
+- **Demonstration.** A manual run on real local D1 used scratch state and home directories, not the existing operator state. It exercised every new command, the three drills, completion, void and the restore rehearsal. In the rehearsal, 8 tables, 6 indexes and 31 triggers matched, every table's rows and `sqlite_sequence` were identical, 5/5 forbidden writes were refused in the restored copy, and the source was unchanged. It took about 10 s. The preview on 8787 was not restarted; its `/api/health` returned 200 and its CSS chunk exists in the new `out/`.
+- **Restore findings.** A plain `wrangler d1 export --local` file cannot be executed into an empty database: rows of `cards` reference `operator_events` before that table exists, and data must load before the triggers. The rehearsal exports schema and data separately and reorders them. Stored `CREATE` text keeps CRLF from 0001 on Windows, so the restore must not normalise line endings. Writing the restore unit test also exposed a parser gap: a statement after the last trigger was being absorbed. It was fixed so anything outside a recognised statement is refused.
+- **Open risks.**
+  - QA records an operator's assertion. The tooling cannot read the chip, QR or insert.
+  - `operator:inserts` can still decrypt the inserts of a void batch or a retired card. Those PINs no longer verify after retirement, but nothing blocks printing them.
+  - The dev-seed state may hold cards issued by hand; they become resolvable once slice 5 serves `/t/{id}`.
+  - The export format and `.wrangler/state` lookup belong to Wrangler and must be rechecked after upgrades. Remote D1 export, Time Travel and restore are unverified.
+  - One kept rehearsal workspace with synthetic verifiers, `%TEMP%\vagalab-restore-BlcwNT`, could not be deleted from the session (permission rule); delete it by hand.
+  - Linux and macOS are untested. The seed's synthetic pepper still differs from the preview's `PIN_PEPPER_V1`.
+- **Next item.** Slice 4 · authentication. Align the seed's synthetic pepper with the preview test secret first.
+
+Slice 3C review fix, 2026-12-14 · Local synthetic data only; migration 0002 unchanged. No commit, push or deploy.
+
+- **Fixed: quarantine of a re-passed card.**
+  - Before: a QUARANTINED card whose retest passed (QA PASSED) is issuable. `quarantine` reported `no change` with exit 0, and `issue-card` then issued the card.
+  - Now: `quarantine` refuses with exit 6 and records nothing. The message states that the pass was not cleared and that the card can still be issued, and prints `operator:qa --result fail --reason R` with the requested reason.
+  - The four quarantine-only codes (`DUPLICATE_UNIT`, `INSERT_DAMAGED`, `PACKAGING_DAMAGE`, `HELD_FOR_REVIEW`) were added to the QA_FAILED list, so every quarantine reason can be recorded as a failed QA.
+  - Quarantining a card that is QUARANTINED with QA FAILED, or with no QA, still reports `no change`.
+- **Fixed: the uncertain-event drill.** It records QA_FAILED (`SYNTHETIC_DRILL`) instead of QA_PASSED, so the card is left QUARANTINED and not issuable. It refuses any card that is not PROVISIONED without QA in a RECONCILED batch before writing anything. Afterwards it checks the real database and exits 1 if the card could still be issued.
+- **Tests.** `lifecycle.test.ts` gains the full sequence as a regression test: fail, retest pass, refused quarantine (also as a dry run, and refused by the trigger when the event is sent directly), failed QA, issue refused by the tool and by the database, fresh pass, issue. It also adds a check that every quarantine reason is a QA failure reason, plus new decision-table rows. The drill tests now expect the card to be held.
+- **Results.** `npm run typecheck` and `npm run lint` pass. `npm test`: Node 383/383 and workerd 39/39 on the passing run. `npm run db:verify` and `npm run worker:check` (8.93 KiB) pass.
+- **Blocked by file permissions.** `npm run build`, and therefore `npm run test:e2e`, fail with `EPERM` on this account. `.next`, `out` and `test-results` were created by a sandboxed session as `CodexSandboxOffline`, and the non-elevated account cannot delete them. The fix needs an elevated shell; see the [handoff](handoff/2026-12-14.md).
+- **Intermittent.** Three runs of `npm test` failed before any test ran: Vitest reported "failed to find the runner" for every Node file. The tests passed again minutes later without any change. The trigger is unknown; Vitest's cache is owned by this account.
+
+Slice 4 handoff, 2026-12-15 · Authentication, sessions and owner access. Local synthetic data only; migrations 0001 and 0002 unchanged, no new migration. No commit, push or deploy.
+
+- **Worker.**
+  - Routes: `POST /api/auth/verify-pin`, `GET|HEAD /api/auth/session`, `POST /api/auth/logout`, `GET|HEAD /api/cards/{id}` (read-only owner DTO, needed for the revision) and `POST /api/cards/{id}/change-pin`. `PUT /api/cards/{id}` answers 405 and `/wipe` answers 404 until slice 5.
+  - Modules: `worker/auth/*`, `worker/http/request.ts`, `worker/db/limits.ts` and `worker/scheduled/purge.ts`, plus an hourly cron in `wrangler.jsonc`.
+  - Decisions are recorded in [API](API.md#implemented-in-slice-4) and [SECURITY](SECURITY.md#slice-4-implementation-local-synthetic).
+- **Portal.** `/manage` is a client app (`src/components/portal/`). It provides:
+  - Session restore and a sign-in card with card ID and a masked PIN (numeric keypad, show/hide, paste clean-up).
+  - Generic errors, a rate-limit wait, a signed-in placeholder (card ID, status, suspension notice, session end), logout and change PIN.
+  - Expiry and back/forward-cache rechecks, and a `?cardId=` that only pre-fills. A link for another card offers logout and never switches cards.
+  - No browser storage; an ESLint rule forbids it in the portal.
+- **Fixed while testing.**
+  - `worker/index.ts` exported `PURGE_BATCH` and `purgeExpired`. workerd treats every named export of the main module as an entrypoint and refused to start (`Incorrect type for map entry 'PURGE_BATCH'`). The Vitest pool did not show this. The helpers moved to `worker/scheduled/purge.ts`, and a test now asserts that the entry module exports only `default`.
+  - The IPv4 limiter source now validates octets.
+- **Local integration.** `npm run test:e2e:auth` (`scripts/e2e-auth.mjs`, `playwright.auth.config.ts`):
+  - Creates a temporary operator home and isolated D1 under `%TEMP%`, and issues a synthetic batch through the real operator CLI (init → issue → inserts → qa → issue-card → suspend → retire; one QA-failed and one provisioned card).
+  - Writes a preview config on the operator database ID, with a `.dev.vars` holding that batch's synthetic pepper and a fresh limiter key.
+  - Runs two `wrangler dev` instances (8789, 8790) on the same database, then deletes the directory.
+  - `--serve` keeps one instance up for manual testing. This resolves the seed-pepper mismatch noted in 3C: the preview gets the pepper of the batch it serves.
+- **Results (all on 2026-12-15, this account).**
+  - `npm run typecheck`, `npm run lint`, `npm run db:verify` and `npm run worker:check` (40.19 KiB, gzip 11.28 KiB) pass.
+  - `npm test`: Node 383/383 in 26 files and workerd 162/162 in 9 files (39 earlier plus 123: `auth.test.ts` 56, `change-pin.test.ts` 14, `auth-units.test.ts` 53). No "failed to find the runner" this session.
+  - `npm run build` **fails** with `EPERM: unlink E:\VagaLab\.next\build\chunks\node_modules_0jf_ixd453tpk._.js` (exit 127). Same cause as before; see the handoff. `npm run test:e2e` and `npm run test:e2e:channels` depend on it.
+  - Same suites through the isolated build: `npm run test:e2e:isolated` gave 180 passed and 26 skipped. `npm run test:e2e:channels -- --isolated` gave 8 passed. `npm run test:e2e:auth -- --isolated` gave 15 passed and 1 skipped (the multi-instance check runs once). Every run exited cleanly with its ports freed; no teardown hang.
+- **Verified in the browser (Chromium, 360 and 1280 px).**
+  - Sign-in, restore after reload, change PIN, old cookie and old PIN refused, new PIN, and logout with back navigation.
+  - The `__Host-` Secure HttpOnly SameSite=Lax cookie is accepted on `http://localhost`, and storage and `document.cookie` stay empty.
+  - One generic message for a wrong PIN and for unknown, quarantined, provisioned and retired cards.
+  - The sixth attempt gets 429, the wait message and a disabled button.
+  - A link for another card does not switch cards, and a cross-card API read gets 404.
+  - A suspended card signs in with a notice. An ended session clears the view.
+  - Keyboard-only sign-in with focus on errors, 44 px targets, and no horizontal overflow at 360 px.
+  - Two instances on one database: exactly 5 PIN checks, then 7 × 429.
+- **Open risks.**
+  - **Deliberate lockout:** the card ID is public, and anyone can spend a card's 5 checks per 15 minutes. There is no monitoring.
+  - Response timing is not measured; the database reads differ.
+  - Locally, `CF-Connecting-IP` is client-controlled, so per-IP limits are only meaningful behind Cloudflare.
+  - Staging still needs: scrypt-v1 benchmark under concurrency, HTTPS cookies, Safari and the Zalo, Facebook and TikTok in-app browsers.
+  - A visible tab keeps showing its data after another tab logs out, until its next request or visibility change.
+  - The Vitest runner flake is not reproduced but also not explained.
+- **Next item.** Slice 5 · first working tag.
+
+Slice 5 handoff, 2026-12-15 · First working tag (software). Local synthetic data only. No new migration. No commit, push or deploy.
+
+- **Worker.**
+  - `PUT /api/cards/{id}`: SAVE with REDIRECT only. Other actions and BIO get 422; nothing is saved.
+  - `POST /api/cards/{id}/wipe`: the current PIN goes through the shared limiter, with `confirm: true`.
+  - `GET|HEAD /t/{id}`: setup 302, or a revalidated 302 to the destination. Everything else is the generic 404; a D1 failure is 503.
+  - Open counter: incremented in `waitUntil`, guarded by the revision served.
+  - Rules are in [API](API.md#implemented-in-slice-5) and [SECURITY](SECURITY.md#slice-5-implementation-local-synthetic).
+- **Shared.** `shared/destination-url.ts` holds the destination policy and the consent version `v1`. It is used by the Worker and by the portal preview. Unit tests cover 56 cases, including IDN, encoded, trailing-dot, credential, port, IP, reserved-suffix, own-domain and invisible-character inputs.
+- **Portal.**
+  - Status, public URL, open count (with its best-effort meaning) and a test link when active.
+  - A destination editor with a live canonical preview and the publication consent, as well as the saving, saved, validation, offline and conflict states. The draft stays in memory, and reloading is a deliberate action.
+  - A suspended notice, a planned-features note for Bio, VietQR and Lost, and a separate wipe section that lists what is removed and what stays.
+- **Fixed while testing.**
+  - On-blur validation moved the Save button under the pointer. Errors now show only after a save attempt.
+  - The view no longer steals focus.
+  - A local 503 was diagnosed as `SQLITE_BUSY` between two `wrangler dev` instances. A fixed failure class is now logged, and the multi-instance limiter test runs in its own project and tolerates a fail-closed 503.
+- **Tests added.**
+  - `tests/worker/redirect-flow.test.ts` (29), covering:
+    - the activation, redirect, edit, count and wipe flow;
+    - validation and consent;
+    - unknown keys and actions;
+    - Origin, expired, revoked and cross-card sessions;
+    - concurrent saves (exactly one wins);
+    - concurrent PIN change and wipe (exactly one wins);
+    - wipe refusals, suspended cards and the public 404s;
+    - a stored destination that fails revalidation;
+    - D1 failures (503), HEAD and DTO privacy.
+  - `tests/e2e-auth/redirect-flow.spec.ts`: the 15-step synthetic flow in two browser sizes. All non-localhost requests are aborted, and redirects are read with `maxRedirects: 0`.
+  - An editor and wipe UX test.
+  - `issuance.test.ts` now expects the setup 302 for ISSUED cards.
+- **Results, final run on 2026-12-15 (this account).**
+  - `npm run typecheck`, `npm run lint` and `npm run db:verify` pass.
+  - `npm run worker:check` passes at 53.00 KiB (gzip 14.07 KiB).
+  - `npm test`: Node 439/439 in 27 files, workerd 191/191 in 10 files.
+  - `npm run build` **fails** with the same EPERM on `.next\build\chunks\node_modules_0jf_ixd453tpk._.js` (exit 127), so plain `npm run test:e2e` and `npm run test:e2e:channels` stay blocked.
+  - `npm run test:e2e:auth -- --isolated` gave 19 passed, and the leak check passed. Ports 8788–8790 were free afterwards. There was no teardown hang.
+  - Earlier in the session, after the last code change: `npm run test:e2e:isolated` gave 180 passed and 26 skipped, and `node scripts/e2e-channels.mjs --isolated` gave 8 passed. `test:e2e:auth -- --isolated` passed three consecutive times. No "failed to find the runner" this session.
+- **Not verified.** Remote D1, deployment, real NFC tags, the LED, QR on phones, Safari and in-app browsers, staging crypto timing.
+- **Open risks.** See the [2026-12-15 handoff](handoff/2026-12-15.md#known-risks): deliberate lockout, local SQLite contention, structural-only URL checks with no blocklist or report channel, and counter accuracy.
+- **Next item.** Staging and a disposable unit for slice 5's hardware check, then slice 6 · Bio and Lost.
+
+Review and staging preparation, 2026-12-15 · Slices 3B–5 reviewed. Staging prepared for review, with nothing created, migrated or deployed.
+
+- **Fixed.** `operator:inserts` decided from local files alone, so it could decrypt the PINs of a VOID batch or a RETIRED card for printing. It now reads the isolated database (`--state`) first:
+  - A missing batch exits 4, and an unreconciled one exits 5.
+  - A VOID or non-SYNTHETIC batch exits 3.
+  - RETIRED cards, and cards the database does not have, are left out.
+
+  Regression tests are in `cli-lifecycle-node.test.ts` and `plan-artifacts.test.ts`. `scripts/e2e-auth.mjs` and `cli-node.test.ts` now pass `--state` explicitly, so neither can read the default operator state.
+- **Re-checked, no change needed.**
+  - Quarantine regression: test present and passing.
+  - Session, Origin, revision and epoch guards in `worker/routes/cards.ts`.
+  - The `/t` resolver.
+  - Concurrent save, wipe and PIN-change tests.
+- **Staging.**
+  - New files: `wrangler.staging.jsonc` (placeholders), `scripts/staging-preflight.mjs` with `npm run staging:preflight` (offline) and its test, `npm run staging:dry-run`, and [STAGING](STAGING.md). STAGING covers separation, setup, migrations, secrets by name, smoke tests, NFC/QR URL, rollback, costs from the official pages, and decisions S1–S9.
+  - The preflight fails today, by design: the D1 ID is a placeholder, and the export is stale because `npm run build` cannot run.
+- **Results (this account).**
+  - `npm run typecheck`, `npm run lint`, `npm run db:verify`, `npm run worker:check` and `npm run staging:dry-run` pass. Both bundles are 53.00 KiB, gzip 14.07 KiB.
+  - `npm test`: the first run had 1 failure, the plan-artifacts test that relied on the old inserts behaviour. After updating it, Node passed 449/449 in 28 files and workerd 191/191 in 10 files. No "failed to find the runner" error occurred.
+  - `npm run build` and `npm run test:e2e` **fail** with the same EPERM on `.next\build\chunks\node_modules_0jf_ixd453tpk._.js`.
+  - Through the isolated build: `test:e2e:isolated` gave 180 passed and 26 skipped, `e2e-channels --isolated` gave 8 passed, and `e2e-auth --isolated` gave 19 passed with the leak check passing. Ports were freed afterwards, and there was no teardown hang.
+- **Next item.** The owner decides S1–S9 in [STAGING](STAGING.md). An administrator fixes the build folders. Then come the first staging deployment and the disposable-tag test.

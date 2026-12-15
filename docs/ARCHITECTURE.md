@@ -50,7 +50,7 @@ Verified locally on 2026-12-13 (Windows 10, Node 24.11.0, npm 11.6.1). Nothing w
 - **Projects.** `tsconfig.json` covers web and shared code. `worker/tsconfig.json` covers the Worker with generated `worker-configuration.d.ts`. `tests/tsconfig.json` covers tests. `npm run typecheck` runs `next typegen`, then `wrangler types --check` and all three projects. ESLint blocks `worker/` and `node:*` imports from `src/`.
 - **Routing.** `wrangler.jsonc` sets `run_worker_first` to `["/api/*", "/t/*"]`, `not_found_handling: "404-page"` (serves Next's `404.html` with status 404) and `html_handling: "auto-trailing-slash"` (`/docs/` redirects to `/docs`). There is no SPA fallback. Static headers live in `public/_headers`. Next export needs `script-src 'unsafe-inline'` until a hash-based policy is tested. Worker HTML uses a CSP hash for its inline stylesheet and no `unsafe-inline`.
 - **Next export workaround.** On this Windows build, next 16.5.1 wrote segment prefetch files as nested folders (`docs/__next.docs/__PAGE__.txt`), but the router requests dotted names (`docs/__next.docs.__PAGE__.txt`). `npm run build` runs `scripts/alias-export-segments.mjs`, which copies the missing dotted aliases and never overwrites. Recheck on Linux CI and after each Next upgrade, then remove it once it is no longer needed.
-- **Environments.** The only Wrangler config is local: `name` vagalab-local, `workers_dev` and `preview_urls` false, and a placeholder D1 ID. Staging and production must be added as named Wrangler environments with their own D1 IDs, `APP_ORIGIN`, routes and secrets, created in the dashboard or by an operator, never from test scripts. `secrets.required` lists both secrets so deploys and types catch omissions.
+- **Environments.** The only Wrangler config is local: `name` vagalab-local, `workers_dev` and `preview_urls` false, and a placeholder D1 ID. Staging and production must each have their own D1 IDs, `APP_ORIGIN`, routes and secrets, created in the dashboard or by an operator, never from test scripts. Since 2026-12-15, staging is proposed as a separate file, `wrangler.staging.jsonc`, rather than a named environment, so that the default config can never deploy anywhere. See [STAGING](STAGING.md); nothing has been created from it yet. `secrets.required` lists both secrets so deploys and types catch omissions.
 - **Test isolation.** The Vitest `worker` project runs in workerd with in-memory D1, migrations applied per file and fresh random secrets per run. Playwright runs `wrangler dev` on port 8788 with separate state (`.wrangler/e2e-state`) and random `--var` secrets. `npm run preview` uses port 8787 with the default local state and `.dev.vars`, which `npm run dev-vars:init` creates. Wrangler prints a "missing required secrets" warning before applying `--var`; `/api/health` returning 200 confirms they are present. Restart `npm run preview` after every build, including the one `npm run test:e2e` runs: a running `wrangler dev` keeps the asset list it started with, so new hashed CSS and JS return 404 and the page renders unstyled. On Windows, stopping the shell can leave `workerd` listening on 8787; check `netstat -ano` for a second listener before restarting.
 - **Crypto feasibility.** `worker/crypto/pin-verifier.ts` (scrypt N=16384, r=8, p=5, then HMAC-SHA-256 with the pepper) produces identical bytes in Node and workerd for the synthetic fixture `tests/fixtures/pin-verifier-v1.json`. Local Node CPU time is about 180 ms per derivation, far above the Workers Free 10 ms CPU limit. workerd freezes timers during execution, so Worker CPU and memory for concurrent logins must be measured on staging before any issuance. The pepper format is 64 hex characters (32 random bytes). `RATE_LIMIT_KEY` uses the same format and must differ from the pepper. Malformed values fail closed.
 
@@ -73,6 +73,61 @@ Verified locally on 2026-12-13 (Windows 10, Node 24.11.0, npm 11.6.1). Nothing w
 - **Boundaries (ESLint).** `src/` cannot import `worker/`, `scripts/` or `node:*`. `shared/` cannot import `worker/`, `scripts/`, `src/` or `node:*`. `worker/` cannot import `scripts/`, and only `worker/db/` and `worker/auth/` may import `worker/db/rows`. Operator tooling (slice 3B, `scripts/operator/`) therefore never reaches the Worker bundle.
 - **Migrations.** `migrations/0002_manufacturing_and_lifecycle.sql`, `migrations.lock.json` with `npm run db:lock`, and `npm run db:verify` (`scripts/verify-migrations.mjs`) for the real Wrangler path in temporary directories. The Playwright web server applies all migrations to `.wrangler/e2e-state`; the preview state `.wrangler/state` is only migrated by `npm run db:local`, which you run yourself.
 - **Tests.** `tests/support/sql-runner.ts` gives Node SQLite and D1 one async interface, so `tests/support/schema-cases.ts` (151 ordered cases) and the lifecycle matrix run on both. `tests/fixtures/cards.ts` builds synthetic batches through the event path with the test-only verifier, so no test runs scrypt to seed a card. The Vitest worker project has a second, empty D1 binding, `MIGRATION_DB`, for loader precondition tests.
+
+## Slice 3B operator tooling record
+
+- **Node TypeScript.** Node ≥ 22.18 runs `scripts/operator/*.ts` directly through type stripping. There is no `tsx` and no loader. Modules Node loads use explicit `.ts` relative imports: `shared/*.ts`, `worker/crypto/pin-verifier.ts` and all of `scripts/operator/`. `allowImportingTsExtensions` is set in `tsconfig.json` and `worker/tsconfig.json`, so Next, Wrangler (esbuild) and Vitest accept them. `scripts/operator/tsconfig.json` (`nodenext`, `erasableSyntaxOnly`) joins `npm run typecheck`. `tests/tsconfig.json` also includes the operator code. Other `worker/` and `src/` files keep extensionless imports.
+- **Layout.** The pieces of `scripts/operator/`:
+  - `cli.ts`: entry, help, exit codes.
+  - `args.ts`: strict parser and policy refusals.
+  - `paths.ts`: protected paths and the operator home.
+  - `generate.ts`: CSPRNG IDs, PINs, salts.
+  - `plan.ts`: bounded-concurrency scrypt-v1 and manifest v1.
+  - `sealed.ts` and `artifacts.ts`: private and public files.
+  - `journal.ts`: append-only local outcome log.
+  - `assess.ts`: explicit checks plus `assessImport`.
+  - `import.ts` and `reconcile.ts`.
+  - `db/`: a small `OperatorDb` port, SQL, the isolated state, and the local D1 adapter via Wrangler's `getPlatformProxy` with remote bindings off.
+  - `commands/`.
+  - `runtime.ts`: lets tests inject an in-memory database, a scripted RNG and a fast KDF. The CLI always uses the real ones.
+- **Isolation.** The isolated D1 lives in `.wrangler/operator-state` (placeholder ID `…0003`). The optional seed lives in `.wrangler/dev-seed-state`, which uses the preview's placeholder ID so `npm run preview:seed` (port 8788) can serve it. Wrangler's `--persist-to X` stores D1 under `X/v3`, and the proxy is given exactly that path. Pointing the proxy at `X` silently opens a new, empty database, so the adapter refuses a state without a marker and an existing D1 directory, and every command checks `d1_migrations` against `migrations.lock.json`.
+- **Boundaries.** ESLint forbids `scripts/operator/` from importing `src/` or Worker modules other than `worker/crypto/`. The existing rules keep `scripts/` out of `src/` and `worker/`. After the build, `out/` and `.wrangler/dry-run` contain none of the operator markers, and the Worker upload stays 8.93 KiB.
+
+## Slice 3C operator tooling record
+
+- **Modules.** New pieces of `scripts/operator/`:
+  - `lifecycle.ts`: the card action table, `decide()` (mirrors the 0002 triggers to explain refusals and detect repeats) and `applyCardAction()` (write, then decide the outcome by reading back `last_event_id`).
+  - `reasons.ts`: the reviewed reason codes per event kind.
+  - `void.ts` and `complete.ts`: batch void, and completion of an INCOMPLETE import from its sealed plan.
+  - `faults.ts`: a fault-injecting `OperatorDb` wrapper (lost acknowledgement, failed read-back, truncated write) for drills and tests.
+  - `restore.ts`: restore-script builder, database fingerprint and the export → restore rehearsal.
+  - `commands/{lifecycle,drill,restore}.ts`: the CLI commands `operator:{qa,issue-card,quarantine,suspend,unsuspend,retire,void,complete,cards,drill,rehearse-restore}`.
+- **Wrangler subprocesses.** `db/state.ts` gained `runLocalWrangler`. It refuses any argument list without `--local` or with `--remote`, `--env` or `--preview`, and runs with remote bindings off. It redacts hex and blob literals from the output it reports. `createEmptyState` makes a new marked state and refuses an existing directory.
+- **Export persistence.** `wrangler d1 export` has no `--persist-to`. It reads `.wrangler/state` beside the config it is given. The rehearsal therefore copies the source's `v3` directory into a temporary `export-root/.wrangler/state/v3` with its own `wrangler.jsonc`, and never points Wrangler at a protected state. Recheck after Wrangler upgrades.
+- **Worker regression.** `tests/worker/issuance.test.ts` imports the operator's SQL builders (no Node APIs) into the workerd pool, so the same statements drive a batch there. ESLint still keeps `scripts/` out of `worker/` and `src/`. The Worker upload is unchanged at 8.93 KiB, and the build output contains no operator markers.
+
+## Slices 4–5 runtime record
+
+- **Worker layout.** `worker/index.ts` dispatches:
+  - `/api/health`
+  - `/api/auth/*` → `routes/auth.ts`
+  - `/api/cards/*` → `routes/cards.ts`
+  - any other `/api/*` → JSON 404
+  - `/t/*` → `routes/tap.ts`
+  - everything else → `ASSETS`
+
+  `fetch` has a catch-all 503. The `scheduled` handler runs `scheduled/purge.ts` hourly (`17 * * * *` in `wrangler.jsonc`). `worker/auth/` holds the cookie, token, limiter, PIN check and session context. `worker/http/request.ts` holds Origin and body parsing.
+- **Entry-module rule.** workerd treats every named export of the main module as an entrypoint. An exported constant (`PURGE_BATCH`) made `wrangler dev` refuse to start, while the Vitest pool did not notice. `worker/index.ts` must export only its default handler. `tests/worker/auth-units.test.ts` guards this.
+- **Shared code.** `shared/destination-url.ts` (the URL policy and `CURRENT_CONSENT_VERSION`) runs in the Worker and in the portal preview. It contains no secrets or DB code.
+- **Portal.** `src/app/(portal)/manage/page.tsx` stays a static shell. `src/components/portal/` is a client island split by responsibility:
+  - `manage-app` (session state machine);
+  - `login-form`, `pin-field` and `change-pin-form`;
+  - `owner-panel`, `destination-editor` and `wipe-section`;
+  - `portal-api` (typed fetch wrappers) and `messages` (Vietnamese copy).
+
+  It talks only to same-origin `/api`, with `credentials: "same-origin"`.
+- **Isolated build.** `.next/`, `out/` and `test-results/` in this checkout belong to another Windows account (see the [handoff](handoff/2026-12-14.md)), so `npm run build` fails with EPERM. `npm run build:isolated` builds a mirror at `.build/site` (junctions to `src`, `shared`, `public` and `node_modules`) into `.build/site/out`, and writes `.build/wrangler.jsonc` pointing at it. `npm run test:e2e:isolated`, `node scripts/e2e-channels.mjs --isolated` and `npm run test:e2e:auth -- --isolated` use it. `.build/` is gitignored and excluded from ESLint and TypeScript. When `npm run build` works again, the normal scripts need no flag.
+- **Auth E2E harness.** `scripts/e2e-auth.mjs` makes a temporary operator home and D1 state under `%TEMP%\vagalab-auth-e2e-*` and drives the real operator CLI (init, issue, QA, issue-card, quarantine, suspend, retire) to get synthetic cards with known PINs. It then generates a `wrangler.jsonc` and a `.dev.vars` whose `PIN_PEPPER_V1` is the operator's synthetic pepper, with a fresh random `RATE_LIMIT_KEY`. It runs `playwright.auth.config.ts`, which starts two `wrangler dev` instances on ports 8789 and 8790 sharing that one database. Afterwards it scans the captured output for every synthetic PIN and session cookie and deletes the temporary directory (`--keep` retains it). It never reads or writes `.wrangler/state`, `.wrangler/e2e-state`, `.wrangler/operator-state` or `~/.vagalab-operator`.
 
 ## Cost and performance assumptions
 

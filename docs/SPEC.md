@@ -47,6 +47,17 @@ All other transitions fail. Reject destination edits during LOST. A separate adm
 
 The owner states above apply only to ISSUED cards. The operator lifecycle (PROVISIONED, QUARANTINED, ISSUED, RETIRED; see [DATABASE](DATABASE.md#operator-lifecycle-and-manufacturing-records)) is separate: a card that is not ISSUED resolves to the generic 404 and refuses login exactly like an unknown ID. Retirement is permanent: it wipes the card, makes every PIN fail, ends sessions and keeps the ID reserved forever, so a returned, defective or compromised card is replaced by a new card with a new ID and the owner copies their configuration across. Wipe (owner, card stays usable), suspension (operator, reversible) and retirement (operator, final) stay distinct actions.
 
+### Implementation status (slice 5, local and synthetic)
+
+- Steps 2–4 and 6 work for **Redirect only**: sign-in, the public-link consent, the HTTPS destination with a live preview of the canonical URL and host, activation on the first save, edits, the open count, change PIN, logout and wipe. Bio, vCard, VietQR and Lost are labelled in the portal as in development, and the API refuses them (422) until slice 6. Mode switching (step 5) therefore does not exist yet.
+- Decisions made without explicit product guidance:
+  - The consent box must be ticked on every save, not only the first. The text is a draft for legal review.
+  - On a revision conflict the draft is kept on screen. Reloading is a deliberate button, and its text warns that the draft will be dropped.
+  - Errors show only after the first save attempt; there is no on-blur validation.
+  - `/t/{id}` accepts a lowercase ID; `/t/{id}/` and other subpaths are the generic 404.
+  - A stored destination that no longer passes the policy is the generic 404 rather than a redirect.
+- Verified only in a local browser against synthetic cards. Real NFC tags, the LED, QR scans on phones and in-app browsers are still untested.
+
 ## Boundaries
 
 - Bio supports a display name, optional role and short bio, up to five labeled HTTPS links, a downloadable vCard and optional VietQR. Use initials for the avatar. vCard includes name, role and public links only.

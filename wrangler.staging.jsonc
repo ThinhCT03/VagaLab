@@ -1,0 +1,49 @@
+// STAGING configuration, prepared for review only (docs/STAGING.md). Nothing has been created or
+// deployed from it. It is a separate file on purpose: the default wrangler.jsonc stays local-only,
+// so a plain `wrangler deploy` can never reach staging, and no production configuration exists.
+//
+// Before first use, replace every REPLACE_WITH_* value (see docs/STAGING.md "Account values") and
+// run `npm run staging:preflight`. Every staging command passes `--config wrangler.staging.jsonc`
+// explicitly. Secrets are never written here; set them with `wrangler secret put --config ...`.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "vagalab-staging",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Only the custom domain below serves staging: APP_ORIGIN must be the one origin users reach,
+  // because every write checks Origin against it exactly.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    // Proposed hostname, pending decision S1 in docs/STAGING.md. The vagalab.vn zone must be active
+    // on the same Cloudflare account; the certificate and DNS record are created automatically.
+    { "pattern": "staging.vagalab.vn", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "./out",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/t/*"],
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  "vars": {
+    "APP_ORIGIN": "https://staging.vagalab.vn"
+  },
+  // Hourly purge of expired sessions and limiter buckets, as locally.
+  "triggers": { "crons": ["17 * * * *"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "vagalab-staging",
+      // Filled in after `wrangler d1 create vagalab-staging` (an operator step, never a test script).
+      "database_id": "REPLACE_WITH_STAGING_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Staging-only values, generated fresh for staging and never reused from .dev.vars, tests or the
+  // operator's local synthetic homes. See docs/STAGING.md "Secrets".
+  "secrets": {
+    "required": ["PIN_PEPPER_V1", "RATE_LIMIT_KEY"]
+  }
+}

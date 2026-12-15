@@ -493,6 +493,12 @@ Card IDs are canonical (uppercase, from the alphabet), sorted ascending by chara
 
 An import inserts the batch, then its cards, then `BATCH_IMPORTED` as its last statement. Afterwards the operator compares the plan with the database (`assessImport`): ABSENT (nothing committed, the plan may be imported again), INCOMPLETE (batch row without every card or without `BATCH_IMPORTED`), MISMATCH (identity, count, IDs or hash differ), COMMITTED, RECONCILED or VOID. Only COMMITTED proceeds to `BATCH_RECONCILED`. INCOMPLETE and MISMATCH stop printing and issuance; the database itself refuses QA and issue until reconciliation. An operator reviews the case and either completes the missing rows from the same plan or records `BATCH_VOIDED` with a reason. Nothing is voided or retired automatically. Replaying an import fails on its first statement because the batch row already exists.
 
+**Operator tooling (slice 3B).** `scripts/operator/` implements this contract for synthetic batches only; see [OPERATOR](OPERATOR.md). An import runs as one atomic D1 batch: the hardware revision row only if missing (`INSERT … SELECT … WHERE NOT EXISTS`), the batch with purpose `'SYNTHETIC'`, the PROVISIONED cards (scrypt-v1, pepper version 1), then `BATCH_IMPORTED`. Plain INSERTs only, so a conflict fails instead of overwriting. `assessImport` does not receive the observed batch ID or purpose, so the tooling checks those explicitly, together with SKU, revision, planned count, card IDs, stored manifest hash, the import event, fresh PROVISIONED/UNCLAIMED cards without sessions, and each stored salt and verifier against the sealed plan. Only a successful query that returns no row is ABSENT; a failed read stops for review. Synthetic batch IDs use the reserved namespace `B0-<n>`, so they never collide with production IDs (`B<year>-<n>`). The pilot cap of 100 cards is enforced there.
+
+**Manufacturing workflow tooling (slice 3C).** The same CLI records QA_PASSED, QA_FAILED, CARD_ISSUED, CARD_QUARANTINED, CARD_SUSPENDED, CARD_UNSUSPENDED, CARD_RETIRED and BATCH_VOIDED as plain event inserts. Card events name both batch and card, so `events_card_in_batch` checks membership. The tooling repeats the trigger preconditions only to explain refusals and to report repeats as "no change"; the triggers stay the authority. Each outcome is decided by a read-back of the card's `last_event_id`, never by the write's error alone. Reason codes are narrowed to a reviewed list per kind. Completing an INCOMPLETE batch inserts only the missing planned cards from the sealed plan, plus `BATCH_IMPORTED` if missing, in one atomic batch. It runs only when every present card matches the plan and its credentials and no missing ID exists elsewhere. See [OPERATOR](OPERATOR.md) and the [runbook](RUNBOOK.md).
+
+**Backups.** `wrangler d1 export --local` of this schema cannot be executed back as a single file. The export writes each table's rows right after its `CREATE TABLE`, and `cards.last_event_id` references `operator_events`, which is created later. D1 enforces foreign keys, so execution stops with `no such table: main.operator_events`. Rows must also load before the triggers exist. The restore rehearsal (`operator:rehearse-restore`) therefore exports schema and data separately. It executes tables, then rows, then indexes and triggers into a new state, and compares schema text, every row and `sqlite_sequence` with the source. Stored `CREATE` text keeps the line endings of the checked-out migration (CRLF for 0001 on Windows), so a restore must not normalise them. Remote D1 export, Time Travel and restore remain unverified.
+
 ## Migration policy
 
 - Applied migrations are frozen. `migrations.lock.json` (outside `migrations/`, so Wrangler and the Vitest loader never read it) records the SHA-256 of each file's UTF-8 text after removing a leading BOM and converting CRLF and lone CR to LF, so Windows and Linux checkouts agree while any other change, comments included, is caught. `tests/unit/migrations-lock.test.ts` fails on an edited, missing or unrecorded file. Record a new, final migration with `npm run db:lock`; the script never rewrites an existing entry.
@@ -518,3 +524,27 @@ An import inserts the batch, then its cards, then `BATCH_IMPORTED` as its last s
 Exercise invalid IDs, empty activation, mixed destinations, missing consent, Lost without a phone, leaked recovery details after restoring, bank fields without opt-in, duplicate provisioning, mismatched session ownership, stale revision, counter races, revoked epochs and suspended wipe. Run against in-memory SQLite and again against local D1 before release.
 
 Slice 3A covers this with `npm test` (schema cases, lifecycle matrix, precondition and rollback on Node SQLite and on local D1 through the Vitest loader; repository tests on local D1) and `npm run db:verify`, which applies the migrations through the real `wrangler d1 migrations apply --local` path in temporary persistence directories (never the preview or e2e state) and checks trigger loading, D1 refusals, the 0002 precondition on UNCLAIMED, ACTIVE and LOST cards and on sessions, and rollback of a late failure. Fixtures are synthetic: `tests/fixtures/cards.ts` drives cards through the event path with the test-only PIN verifier.
+
+Slice 3B adds `tests/unit/operator/`: import, reconciliation and every assessment outcome on in-memory SQLite (including uncertain writes, failed reads, wrong observed batch ID and purpose, and credential drift), plus a real local D1 run of the CLI under plain `node` in temporary directories, which also checks that `.wrangler/state` and `.wrangler/e2e-state` are unchanged.
+
+Slice 3C adds three test files:
+
+- `tests/unit/operator/lifecycle.test.ts` runs on in-memory SQLite. It covers the workflow, repeats, invalid transitions (including a stale read refused by the trigger), reason codes, purpose and membership guards, replayed events and imports, and permanent retirement: the PIN no longer verifies, sessions end, and the ID can never be reinserted or changed. It also covers uncertain event and void outcomes, completion, void and the three drills.
+- `cli-lifecycle-node.test.ts` runs the same flows and the export → restore rehearsal on real local D1.
+- `tests/worker/issuance.test.ts` drives a batch to ISSUED with the tooling's own SQL in workerd. It checks the resolver and credential reads for every lifecycle, and that `/t/{id}` answers each lifecycle correctly (since slice 5: 302 to setup for ISSUED UNCLAIMED, generic 404 otherwise).
+
+Slices 4 and 5 add no migration; `migrations.lock.json` is unchanged. The routes use the slice 3A functions as they were:
+
+- `worker/routes/auth.ts` uses the credential read, `createSession`, `readSession` and `revokeSession`.
+- `worker/routes/cards.ts` uses `readOwnCard`, `saveDestination`, `changePin` and `wipeCard`.
+- `worker/routes/tap.ts` uses `readResolution` and `incrementTapCount`.
+- The only new SQL is the limiter in `worker/db/limits.ts` (one conditional upsert per bucket on `auth_limits`, plus the bounded purge).
+
+The worker tests (`tests/worker/auth.test.ts`, `change-pin.test.ts` and `redirect-flow.test.ts`) exercise these guarantees through HTTP:
+
+- the session guard inside each write;
+- zero-row diagnosis into 401, 403 or 409;
+- epoch bumps ending sessions;
+- concurrent saves with one revision, where exactly one wins;
+- concurrent change-PIN and wipe, where exactly one wins and the other gets 401 or 409;
+- a counter increment delayed past an edit or wipe changing nothing.

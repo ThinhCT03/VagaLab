@@ -24,6 +24,38 @@ Use [state transitions](SPEC.md), [data constraints](DATABASE.md) and [security 
 | POST `/api/cards/{id}/change-pin` | `{revision,currentPin,newPin}`, different PIN | 204, revoke all sessions, clear cookie. |
 | POST `/api/cards/{id}/wipe` | `{revision,currentPin,confirm:true}` | 204, reset as specified, revoke all sessions, clear cookie. |
 
+### Implemented in slice 4
+
+verify-pin, session, logout, GET `/api/cards/{id}` and change-pin are live in `worker/routes/auth.ts` and `worker/routes/cards.ts`; PUT and wipe followed in slice 5 (below). Behaviour the table leaves open is decided as follows:
+
+- **Order of checks.** verify-pin runs Origin, media type, size, JSON and exact keys first, then field shape (422 `cardId` or `pin`), then the limiter (429), and only then the credential read and scrypt work. change-pin runs Origin, the body checks and the session, then fields (422 `revision`, `currentPin` or `newPin`, with `newPin` equal to `currentPin` refused), then the limiter, then the revision. Requests rejected before the limiter use no attempt.
+- **Who may sign in.** Only ISSUED cards. Unknown IDs and PROVISIONED, QUARANTINED or RETIRED cards get the same 401 `INVALID_CREDENTIALS` after the same dummy scrypt work. A suspended ISSUED card may sign in, read its DTO (`suspended: true`), change its PIN and log out ([SPEC](SPEC.md) allows login, logout, PIN change and wipe while suspended). Suspension itself ends existing sessions.
+- **Sessions.** verify-pin always issues a fresh token, and only a successful login deletes the session presented with the request. A token chosen or seen before login is never promoted. Other devices stay signed in. GET session never extends the expiry. Session and card reads answer 401 `SESSION_REQUIRED` and clear the cookie when a presented cookie no longer opens anything.
+- **`{id}` checks.** The path ID must be canonical (uppercase). Any other ID, valid or not, answers 404 `NOT_FOUND`, exactly like an unknown card. A session never reads or changes another card.
+- **change-pin errors.** A wrong current PIN answers 401 `INVALID_CREDENTIALS` with `field: "currentPin"` and keeps the session. A revision that differs from the stored one answers 409 `REVISION_CONFLICT` before any KDF work. A concurrent change, wipe or suspension makes the guarded write change nothing: 401 `SESSION_REQUIRED` with the cookie cleared, or 409. On 204 the cookie is cleared and every session of the card has ended.
+- **Logout.** Requires the exact Origin and a body of zero bytes. It revokes exactly the presented session, if any, and always clears the cookie.
+- **Failures.** A missing or malformed secret or binding, a D1 error and a credential with an unsupported scheme or pepper version all answer 503 `TEMPORARILY_UNAVAILABLE` and log only a fixed label. 429 carries `Retry-After` in whole seconds until the window ends.
+
+### Implemented in slice 5
+
+- **PUT `/api/cards/{id}`** accepts only `action: "SAVE"` with `mode: "REDIRECT"` and exactly `{revision, action, mode, targetUrl, consentAccepted, consentVersion}`. A missing `action` or `mode`, or any extra or missing key, is 400 `INVALID_REQUEST`. Another action (`LOST_ON`, `LOST_OFF`, anything else) is 422 `INVALID_FIELD` `action`, and `mode: "BIO"` is 422 `INVALID_FIELD` `mode`. Nothing is saved, and these stay refused until slice 6.
+- Order of checks: Origin, body, session (401) and own card (404), then `revision`, then `targetUrl` (422 `INVALID_FIELD`), then consent. Consent requires `consentAccepted: true` (else 422 `CONSENT_REQUIRED` `consentAccepted`) and `consentVersion` equal to the current `"v1"` (`CURRENT_CONSENT_VERSION` in `shared/destination-url.ts`; else 422 `CONSENT_REQUIRED` `consentVersion`). Consent is required on every save, and the first acceptance time per version is kept. Then comes the guarded UPDATE: 403 `SUSPENDED`, 409 `REVISION_CONFLICT` or 409 `INVALID_STATE`. Success is 200 `{revision,status}`, and the first save turns UNCLAIMED into ACTIVE. Login alone never activates.
+- **Destination policy** (`shared/destination-url.ts`, the same code in the Worker and the portal preview):
+  - Absolute `https://` only, with no user info (even an empty `@`) and no explicit port (the default `:443` is dropped).
+  - No IP literal in any form the URL parser accepts (`2130706433`, `0x7f.1` and `[::1]` included).
+  - No `localhost`, `.local`, `.internal`, `.home.arpa`, `.test`, `.invalid`, `.onion` or similar reserved and private suffixes. No single-label hosts, trailing-dot hosts or invalid labels.
+  - No `vagalab.vn` or its subdomains, and none of the app's own `APP_ORIGIN` host.
+  - No control, whitespace or invisible formatting characters anywhere, and at most 2,048 characters before and after canonicalisation.
+  - The stored value is `URL.href`: host lowercased, IDN in `xn--` form, path percent-encoded and the fragment kept. Fragments and query strings are allowed.
+  - The policy never fetches the destination. Passing it does not make a site safe, and there is no reputation denylist yet.
+- **POST `/api/cards/{id}/wipe`** needs exactly `{revision, currentPin, confirm: true}`. `confirm` must be the boolean `true`, else 422 `INVALID_FIELD` `confirm`. The current-PIN recheck is the same as change-pin: limiter first, 409 on a stale revision before the KDF, 401 `INVALID_CREDENTIALS` `currentPin`. It is allowed while suspended. On 204 the cookie is cleared, the guarded UPDATE has bumped the epoch, and every session is gone. Content, Bio, Lost fields, consent and counter are cleared, status is UNCLAIMED, and PIN, ID and suspension stay.
+- **GET or HEAD `/t/{id}`** (`worker/routes/tap.ts`):
+  - The ID is percent-decoded, trimmed and uppercased. Anything but exactly `/t/{id}` (a trailing slash, subresources) is the generic 404.
+  - UNCLAIMED is a 302 to `/manage?cardId={id}&setup=1`. ACTIVE REDIRECT is a 302 to the stored URL after re-running the policy. A stored value that now fails, or differs from its canonical form, is the generic 404 and is logged as `tap_destination_refused` without the value.
+  - ACTIVE BIO and LOST are the generic 404 until slice 6. A D1 failure is a 503 page with `Retry-After: 30`.
+  - The query string is ignored. Responses carry the private headers (`no-store`, `no-referrer`, so the destination never learns the card URL) and no cookie.
+- **Open counter.** Only a successful GET redirect counts, in `waitUntil`, for the revision that was served: `incrementTapCount` changes nothing once an edit or wipe has moved the revision. HEAD, setup, 404 and 503 never count. It counts URL opens, not taps or people. NFC, QR and shared links are the same URL and cannot be told apart, and link previewers may count.
+
 Owner DTO example after activation, with Unix times in seconds. Return nulls for fields without values. The suspended flag remains visible. The underlying destination remains visible to its owner during LOST.
 
 ```json
@@ -64,9 +96,9 @@ Owner DTO example after activation, with Unix times in seconds. Return nulls for
 | --- | --- |
 | GET or HEAD `/api/health` | 200 `{"status":"ok"}` only when DB, `APP_ORIGIN` and both secrets are valid and the migrated `cards` table answers a zero-row primary query. Otherwise 503 TEMPORARILY_UNAVAILABLE with no reason. Other methods 405 with `Allow: GET, HEAD`. Returns no row data, no counts and no configuration values. |
 
-Added in slice 1 to prove same-origin Worker routing and local D1 together. Any other `/api/*` path returns JSON 404 NOT_FOUND. Until slice 5 every `/t/*` path returns the generic branded 404.
+Added in slice 1 to prove same-origin Worker routing and local D1 together. Any other `/api/*` path returns JSON 404 NOT_FOUND. Since slice 5 `/t/{id}` resolves as below.
 
-Issuance gate (data layer in slice 3A, routes in slices 4–5). Only cards whose operator lifecycle is ISSUED take part in anything below: PROVISIONED, QUARANTINED and RETIRED cards are treated exactly like unknown IDs (generic 404 on `/t/{id}`, INVALID_CREDENTIALS with the dummy verifier on login, no session). The repository functions in `worker/db/` already enforce this in SQL; no route uses them yet.
+Issuance gate (data layer in slice 3A, routes in slices 4–5). Only cards whose operator lifecycle is ISSUED take part in anything below: PROVISIONED, QUARANTINED and RETIRED cards are treated exactly like unknown IDs (generic 404 on `/t/{id}`, INVALID_CREDENTIALS with the dummy verifier on login, no session). The repository functions in `worker/db/` enforce this in SQL, and since slices 4 and 5 the auth, card and `/t` routes go through them.
 
 ## Public resolution
 

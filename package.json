@@ -48,6 +48,8 @@
     "build:isolated": "node scripts/isolated-build.mjs",
     "test:e2e:isolated": "node scripts/e2e-isolated.mjs",
     "worker:check": "wrangler deploy --dry-run --outdir .wrangler/dry-run",
+    "staging:preflight": "node scripts/staging-preflight.mjs",
+    "staging:dry-run": "wrangler deploy --dry-run --config wrangler.staging.jsonc --outdir .wrangler/staging-dry-run",
     "screenshots": "npm run build && playwright test --config playwright.visual.config.ts"
   },
   "dependencies": {
