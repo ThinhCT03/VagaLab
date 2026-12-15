@@ -14,8 +14,12 @@ Read with [DATABASE](DATABASE.md#batch-manifest) (import contract, manifest v1) 
 | Isolated database | `operator-state.json` marker, generated `operator.wrangler.jsonc` (local only, placeholder ID `…0003`, no account), D1 under `v3/` | `.wrangler/operator-state/` (gitignored) | `--state <dir>` |
 | Operator home | `operator-home.json` marker, `keys/pepper-v1.hex` (synthetic pepper), `keys/artifact-key.hex` (AES-256-GCM key), `batches/<batch>/` | `~/.vagalab-operator/synthetic/`, **outside the repository** | `VAGALAB_OPERATOR_HOME` (absolute path, never inside the repository) |
 | Dev seed database | One reconciled batch for `npm run preview:seed` | `.wrangler/dev-seed-state/` | none |
+| Staging operator home | Same layout; its marker says `target: staging`. Its `keys/pepper-v1.hex` becomes the staging Worker's `PIN_PEPPER_V1`. | none: `init --target staging` needs `VAGALAB_OPERATOR_HOME` set explicitly to a new directory | `VAGALAB_OPERATOR_HOME` |
+| Staging state | Marker role `staging`, placeholder ID `…0004`, local only | `.wrangler/staging-operator-state/` (gitignored) | `--state <dir>` |
 
-The keys are random local values that `init` creates once and never overwrites. They are synthetic only: never reuse them for staging or production. The pepper is never stored with D1.
+The keys are random local values that `init` creates once and never overwrites. A local home's keys are synthetic only: never reuse them for staging or production. A staging home's pepper is used for the staging Worker only, and never for production ([STAGING](STAGING.md#staging-pepper-handoff-remote-step-untested)). The pepper is never stored with D1.
+
+A home and a state have a target, local or staging, and the tool refuses to mix them: a local home with a staging state, or the reverse, is exit 3 for plan, import and issue. A home never changes target. A staging home's batches always use the URL base `https://staging.vagalab.vn`; `--url-base staging` with a local home, or `local` or `invalid` with a staging home, is exit 2. Production URLs are never accepted.
 
 ### What the tool refuses
 
@@ -37,8 +41,8 @@ All commands accept `--help`. Use `npm run operator -- <command> …` or the ali
 
 | npm script | Purpose |
 | --- | --- |
-| `operator:init` | Create the operator home and isolated database, then apply migrations. Idempotent. |
-| `operator:plan -- --sku VL-SC1 --revision 1.0 --count N [--batch B0-n] [--url-base invalid\|local] [--concurrency 1-8] [--dry-run]` | Plan a batch. Writes local artifacts only. |
+| `operator:init [-- --target local\|staging]` | Create the operator home and isolated database, then apply migrations. Idempotent. `--target staging` needs an explicit `VAGALAB_OPERATOR_HOME` and defaults the state to `.wrangler/staging-operator-state`. |
+| `operator:plan -- --sku VL-SC1 --revision 1.0 --count N [--batch B0-n] [--url-base invalid\|local\|staging] [--concurrency 1-8] [--dry-run]` | Plan a batch. Writes local artifacts only. |
 | `operator:import -- --batch B0-n [--actor op-…] [--dry-run] [--after-review]` | Atomic import, then read-back verification. |
 | `operator:reconcile -- --batch B0-n [--actor op-…] [--dry-run] [--after-review]` | Record `BATCH_RECONCILED` for a confirmed COMMITTED batch. |
 | `operator:status -- --batch B0-n` | Read-only comparison of plan, journal and database. Exit 0 when consistent, 5 when there is something to review. |
@@ -64,6 +68,7 @@ Manufacturing workflow (slice 3C). Each records one operator event per card or b
 | `operator:cards -- --batch B0-n [--card ID]` | Read-only: lifecycle, QA and suspension per card, or one card's event history. |
 | `operator:drill -- --scenario incomplete-import\|uncertain-import\|uncertain-event …` | Creates a failure on purpose and prints the recovery steps ([runbook](RUNBOOK.md#drills)). The uncertain-event drill records a failed QA (`SYNTHETIC_DRILL`), so its card is left held, never ready for issue. |
 | `operator:rehearse-restore [-- --keep]` | `wrangler d1 export` → restore into a new temporary state → identical? ([runbook](RUNBOOK.md#backup-and-restore-rehearsal)). |
+| `operator:staging-sql -- --batch B0-n --out <file> [--state <dir>] [--keep]` | Staging home and staging state only. Writes one reconciled SYNTHETIC batch (at most 20 cards, none RETIRED) as SQL, applies it twice to a fresh local D1 to prove it (second apply refused), and only then publishes it to `--out` (outside the repository, never overwriting). Any rehearsal failure, exception or cleanup failure leaves `--out` unwritten (exit 5). No PIN or pepper in the file; verifiers and salts are, so it is sensitive. Never contacts Cloudflare ([STAGING](STAGING.md#synthetic-cards-on-staging)). |
 
 Reason codes must come from the reviewed list per event kind in `scripts/operator/reasons.ts` (for example `NFC_NO_READ`, `INSERT_DAMAGED`, `ABUSE_REPORT`, `RETURNED`, `IMPORT_INCOMPLETE`, `SYNTHETIC_DRILL`). The database accepts any well-formed code; the tooling narrows it so a code can never carry a name or free text.
 
@@ -213,5 +218,6 @@ The seed's verifiers use the operator's synthetic pepper, not the preview's `PIN
 - Since slice 5, an ISSUED card in `.wrangler/dev-seed-state` resolves on `preview:seed` (UNCLAIMED → 302 to `/manage` setup). Card commands accept that state, drills refuse it.
 - The restore rehearsal depends on `wrangler d1 export` reading `<config dir>/.wrangler/state` (it has no `--persist-to`) and on its current statement layout. Re-run it after Wrangler upgrades.
 - On Windows, file modes are advisory; the home directory's ACL is what protects it.
+- `operator:staging-sql` output is a one-time copy. Card events recorded locally after the export do not reach staging, and there is no tool yet for staging-side operator events (decision S11 in [STAGING](STAGING.md#open-decisions)).
 - The CLI was tested on Windows 10 with Node 24.11 and Wrangler 4.173.1. Linux and macOS have not been tested.
 - Stopping a `wrangler dev` preview on Windows can leave `wrangler`/`workerd` running. Stop only your own process tree.
