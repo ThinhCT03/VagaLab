@@ -1,4 +1,4 @@
-import type { CardMode, CardStatus } from "./card-state";
+import type { CardMode, CardStatus } from "./card-state.ts";
 
 /**
  * Response shapes from docs/API.md. These types carry no credential material by construction:

@@ -1,0 +1,21 @@
+{
+  // Operator tooling runs directly in Node (type stripping), so only erasable syntax is allowed and
+  // relative imports carry explicit .ts extensions. Never bundled into the website or the Worker.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noEmit": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["./**/*.ts", "../../shared/**/*.ts", "../../worker/crypto/**/*.ts"]
+}

@@ -71,6 +71,34 @@ export default defineConfig([
     },
   },
   {
+    // Operator tooling (slice 3B) runs in Node only. It may use shared/ and the scrypt-v1 verifier,
+    // never the web app or the Worker's routes and data layer.
+    files: ["scripts/operator/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            { group: ["**/src/**", "@/*"], message: "Operator tooling must not depend on the web app." },
+            {
+              group: [
+                "**/worker/db/**",
+                "**/worker/auth/**",
+                "**/worker/routes/**",
+                "**/worker/http/**",
+                "**/worker/html/**",
+                "**/worker/templates/**",
+                "**/worker/index*",
+                "**/worker/config*",
+              ],
+              message: "Operator tooling may only use worker/crypto/ from the Worker.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ["worker/db/**/*.ts", "worker/auth/**/*.ts"],
     rules: {
       "no-restricted-imports": [

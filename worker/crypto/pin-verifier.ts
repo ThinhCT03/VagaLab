@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 import { createHmac, scrypt, timingSafeEqual } from "node:crypto";
-import { isValidPinFormat } from "../../shared/pin";
+import { isValidPinFormat } from "../../shared/pin.ts";
 
 /**
  * scrypt-v1 PIN verifier from docs/SECURITY.md:

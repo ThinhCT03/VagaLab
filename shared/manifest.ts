@@ -1,5 +1,5 @@
-import { normalizeCardId } from "./card-id";
-import { isValidBatchId, isValidHwRevision, isValidSku } from "./manufacturing";
+import { normalizeCardId } from "./card-id.ts";
+import { isValidBatchId, isValidHwRevision, isValidSku } from "./manufacturing.ts";
 
 /**
  * Batch manifest, canonical form v1 (docs/DATABASE.md, "Batch manifest").
