@@ -26,6 +26,7 @@ import { resolveOperatorHome, resolveStateDir } from "../paths.ts";
 import { type BatchPlan, buildPlan, defaultConcurrency } from "../plan.ts";
 import { reconcileBatch } from "../reconcile.ts";
 import { type Runtime, withDb } from "../runtime.ts";
+import { requireSameTarget, urlBaseFor } from "../target.ts";
 
 /** Next free B0-<n>, above every synthetic batch in the database and in local artifacts. */
 async function nextBatchId(db: OperatorDb, home: string): Promise<string> {
@@ -39,6 +40,8 @@ export type PlanOptions = {
   hwRevision: string;
   count: number;
   urlBase: UrlBaseName;
+  /** Whether --url-base was given; a staging home defaults to the staging base. */
+  urlBaseExplicit: boolean;
   concurrency: number;
   batchId: string | undefined;
 };
@@ -52,15 +55,25 @@ export function parsePlanOptions(flags: Flags): PlanOptions {
     hwRevision: parseRevision(sku, stringFlag(flags, "revision")),
     count: parseCount(stringFlag(flags, "count")),
     urlBase: parseUrlBase(stringFlag(flags, "url-base")),
+    urlBaseExplicit: stringFlag(flags, "url-base") !== undefined,
     concurrency: parseConcurrency(stringFlag(flags, "concurrency"), defaultConcurrency()),
     batchId: requested === undefined ? undefined : parseBatchId(requested),
   };
 }
 
 /** Plans a batch against an open database: checks uniqueness, derives, writes the artifacts. */
-export async function planWithDb(runtime: Runtime, db: OperatorDb, options: PlanOptions, home: string, dryRun: boolean): Promise<BatchPlan> {
+export async function planWithDb(
+  runtime: Runtime,
+  db: OperatorDb,
+  options: PlanOptions,
+  home: string,
+  dryRun: boolean,
+  stateDir: string,
+): Promise<BatchPlan> {
   const { io } = runtime;
-  const { sku, hwRevision, count, urlBase, concurrency } = options;
+  const { sku, hwRevision, count, concurrency } = options;
+  const target = requireSameTarget(home, stateDir);
+  const urlBase = urlBaseFor(target, options.urlBase, options.urlBaseExplicit);
   const batchId = options.batchId ?? (await nextBatchId(db, home));
   if (await batchExists(db, batchId)) throw new OperatorError(EXIT.CONFLICT, `${batchId} already exists in the database; batch IDs are never reused`);
   if (existsSync(path.join(batchesDir(home), batchId))) {
@@ -101,7 +114,8 @@ export async function runPlan(runtime: Runtime, flags: Flags): Promise<number> {
   const dryRun = boolFlag(flags, "dry-run");
   const stateDir = resolveStateDir(stringFlag(flags, "state"), runtime.cwd);
   const home = readyHome(runtime);
-  const plan = await withDb(runtime, stateDir, (db) => planWithDb(runtime, db, options, home, dryRun));
+  requireSameTarget(home, stateDir);
+  const plan = await withDb(runtime, stateDir, (db) => planWithDb(runtime, db, options, home, dryRun, stateDir));
   if (!dryRun) next(runtime.io, `npm run operator:import -- --batch ${plan.file.batchId}`);
   return EXIT.OK;
 }
@@ -111,6 +125,7 @@ export async function runImport(runtime: Runtime, flags: Flags): Promise<number>
   const actor = parseActor(stringFlag(flags, "actor"));
   const stateDir = resolveStateDir(stringFlag(flags, "state"), runtime.cwd);
   const home = readyHome(runtime);
+  requireSameTarget(home, stateDir);
   await withDb(runtime, stateDir, (db) =>
     importBatch({ io: runtime.io, db, home }, { batchId, actor, dryRun: boolFlag(flags, "dry-run"), afterReview: boolFlag(flags, "after-review") }),
   );
@@ -133,8 +148,9 @@ export async function runReconcile(runtime: Runtime, flags: Flags): Promise<numb
  * error propagates with its exit code); nothing is retried.
  */
 export async function issueInto(runtime: Runtime, stateDir: string, home: string, options: PlanOptions, actor: string): Promise<string> {
+  requireSameTarget(home, stateDir);
   return withDb(runtime, stateDir, async (db) => {
-    const plan = await planWithDb(runtime, db, options, home, false);
+    const plan = await planWithDb(runtime, db, options, home, false, stateDir);
     const batchId = plan.file.batchId;
     const ctx = { io: runtime.io, db, home };
     await importBatch(ctx, { batchId, actor, dryRun: false, afterReview: false });

@@ -4,24 +4,39 @@ import { readStateMarker } from "../db/state.ts";
 import { EXIT, OperatorError } from "../errors.ts";
 import { initHome } from "../home.ts";
 import { field, heading, next, note } from "../output.ts";
-import { DEV_SEED_STATE_DIR, resolveOperatorHome, resolveStateDir } from "../paths.ts";
+import { DEV_SEED_STATE_DIR, OPERATOR_HOME_ENV, STAGING_STATE_DIR, resolveOperatorHome, resolveStateDir } from "../paths.ts";
 import { type Runtime, withDb } from "../runtime.ts";
 import { issueInto, parsePlanOptions } from "./batch.ts";
 
-/** Creates the operator home and the isolated database (idempotent; never replaces a key). */
+/**
+ * Creates the operator home and the isolated database (idempotent; never replaces a key).
+ * `--target staging` prepares a dedicated staging home and a staging-role state instead
+ * (docs/STAGING.md): it needs an explicit VAGALAB_OPERATOR_HOME, and defaults the state to
+ * .wrangler/staging-operator-state. Everything stays local.
+ */
 export async function runInit(runtime: Runtime, flags: Flags): Promise<number> {
   const { io } = runtime;
-  const stateDir = resolveStateDir(stringFlag(flags, "state"), runtime.cwd);
+  const target = stringFlag(flags, "target") ?? "local";
+  if (target !== "local" && target !== "staging") throw new OperatorError(EXIT.USAGE, "--target must be local or staging");
+  if (target === "staging" && runtime.env[OPERATOR_HOME_ENV] === undefined) {
+    throw new OperatorError(EXIT.USAGE, `--target staging needs ${OPERATOR_HOME_ENV} set to a dedicated, new staging home outside the repository`);
+  }
+  const stateDir = resolveStateDir(stringFlag(flags, "state") ?? (target === "staging" ? STAGING_STATE_DIR : undefined), runtime.cwd);
   const home = resolveOperatorHome(runtime.env);
-  const { created } = initHome(home);
-  runtime.initState(stateDir, "operator");
+  const { created } = initHome(home, target);
+  runtime.initState(stateDir, target === "staging" ? "staging" : "operator");
   await withDb(runtime, stateDir, async () => undefined);
-  heading(io, "operator environment ready (local only)");
+  heading(io, `operator environment ready (local only${target === "staging" ? ", target staging" : ""})`);
   field(io, "operator home", home);
   field(io, "created", created.length > 0 ? created.join(", ") : "nothing new (keys kept)");
   field(io, "isolated DB", stateDir);
   field(io, "migrations", "all applied locally (--local --persist-to)");
-  next(io, "npm run issue:synthetic -- --sku VL-SC1 --revision 1.0 --count 10");
+  if (target === "staging") {
+    note(io, "this home's pepper is the staging PIN_PEPPER_V1: never copy it elsewhere, print it or pass it as an argument");
+    next(io, `npm run issue:synthetic -- --sku VL-SC1 --revision 1.0 --count 5 --state ${stateDir}`);
+  } else {
+    next(io, "npm run issue:synthetic -- --sku VL-SC1 --revision 1.0 --count 10");
+  }
   return EXIT.OK;
 }
 

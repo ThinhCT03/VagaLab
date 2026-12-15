@@ -7,6 +7,7 @@ import { type RandomSource, secureRandom } from "./generate.ts";
 import { type Io, consoleIo } from "./output.ts";
 import type { EnvVars } from "./paths.ts";
 import type { Deriver } from "./plan.ts";
+import type { RehearsalTarget } from "./staging.ts";
 
 /**
  * What commands need from the outside world. The CLI uses the real implementations; tests swap
@@ -21,6 +22,8 @@ export type Runtime = {
   initState(stateDir: string, role: StateRole): void;
   /** Test-only replacement for derivePinVerifier. Undefined in the CLI. */
   derive?: Deriver;
+  /** Test-only fresh database for the staging-sql rehearsal. The CLI uses a new local D1. */
+  stagingRehearsal?: () => RehearsalTarget;
 };
 
 export function defaultRuntime(): Runtime {

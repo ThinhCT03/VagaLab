@@ -31,6 +31,7 @@ export const COMMANDS = [
   "cards",
   "drill",
   "rehearse-restore",
+  "staging-sql",
 ] as const;
 export type CommandName = (typeof COMMANDS)[number];
 
@@ -50,7 +51,7 @@ const PLAN_FLAGS: Record<string, FlagType> = {
 const CARD_FLAGS: Record<string, FlagType> = { batch: "string", card: "string", actor: "string", "dry-run": "boolean" };
 
 export const COMMAND_FLAGS: Record<CommandName, Record<string, FlagType>> = {
-  init: {},
+  init: { target: "string" },
   plan: { ...PLAN_FLAGS, "dry-run": "boolean" },
   import: { batch: "string", actor: "string", "dry-run": "boolean", "after-review": "boolean" },
   reconcile: { batch: "string", actor: "string", "dry-run": "boolean", "after-review": "boolean" },
@@ -72,6 +73,7 @@ export const COMMAND_FLAGS: Record<CommandName, Record<string, FlagType>> = {
   cards: { batch: "string", card: "string" },
   drill: { scenario: "string", count: "string", missing: "string", batch: "string", card: "string", actor: "string" },
   "rehearse-restore": { keep: "boolean" },
+  "staging-sql": { batch: "string", out: "string", keep: "boolean" },
 };
 
 /** Flags that would select a remote or shared environment. Refused outright, never ignored. */
@@ -225,11 +227,17 @@ export const URL_BASES = {
   invalid: "https://synthetic.vagalab.invalid",
   /** The local preview, for scanning test cards against `npm run preview`. */
   local: "http://localhost:8787",
+  /**
+   * The proposed staging origin (docs/STAGING.md decision S1). Only batches of a staging operator
+   * home may use it, and they must. It must equal APP_ORIGIN in wrangler.staging.jsonc (tested).
+   * Never the production origin: production URLs are never used for synthetic batches.
+   */
+  staging: "https://staging.vagalab.vn",
 } as const;
 export type UrlBaseName = keyof typeof URL_BASES;
 
 export function parseUrlBase(raw: string | undefined): UrlBaseName {
   if (raw === undefined) return "invalid";
-  if (raw === "invalid" || raw === "local") return raw;
-  throw new OperatorError(EXIT.USAGE, "--url-base must be invalid or local (production URLs are never used for synthetic batches)");
+  if (raw === "invalid" || raw === "local" || raw === "staging") return raw;
+  throw new OperatorError(EXIT.USAGE, "--url-base must be invalid, local or staging (production URLs are never used for synthetic batches)");
 }

@@ -15,6 +15,8 @@ import { EXIT, OperatorError } from "./errors.ts";
 export const REPO_ROOT = path.resolve(import.meta.dirname, "..", "..");
 export const DEFAULT_STATE_DIR = path.join(REPO_ROOT, ".wrangler", "operator-state");
 export const DEV_SEED_STATE_DIR = path.join(REPO_ROOT, ".wrangler", "dev-seed-state");
+/** Local source of batches prepared for a future staging D1 (role staging); default of init --target staging. */
+export const STAGING_STATE_DIR = path.join(REPO_ROOT, ".wrangler", "staging-operator-state");
 export const PROTECTED_STATE_DIRS = [
   path.join(REPO_ROOT, ".wrangler", "state"),
   path.join(REPO_ROOT, ".wrangler", "e2e-state"),

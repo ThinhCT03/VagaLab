@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Buffer } from "node:buffer";
 import fixture from "../fixtures/pin-verifier-v1.json";
-import { SCRYPT_V1, derivePinVerifier, verifyPin } from "../../worker/crypto/pin-verifier";
+import { SCRYPT_V1, decodeHexSecret, derivePinVerifier, verifyPin } from "../../worker/crypto/pin-verifier";
 
 const pepper = new Uint8Array(Buffer.from(fixture.pepperHex, "hex"));
 const hexBytes = (hex: string) => new Uint8Array(Buffer.from(hex, "hex"));
@@ -47,5 +47,33 @@ describe("scrypt-v1 in Node matches the fixture", () => {
     // Informational only. Worker CPU must be measured on staging (docs/SECURITY.md).
     console.info(`scrypt-v1 Node derivation: ${elapsed.toFixed(1)} ms`);
     expect(elapsed).toBeGreaterThan(0);
+  });
+});
+
+describe("pepper handoff bytes (docs/STAGING.md, staging pepper handoff)", () => {
+  // The pepper file is 64 hex characters plus "\n". Measured locally on 2026-12-15 with a capture
+  // process in place of Wrangler: Git Bash "<" and cmd "<" deliver the file's exact bytes; Windows
+  // PowerShell 5.1 "Get-Content -Raw | npx ..." delivers them plus "\r\n". Wrangler trims trailing
+  // whitespace (trimEnd, per its public source; not verified against the installed copy).
+  const file = `${fixture.pepperHex}\n`;
+  const received = {
+    redirect: file,
+    windowsPowerShellPipe: `${file}\r\n`,
+    bomPrefixed: `\uFEFF${file}`,
+  };
+
+  it("decodes every delivered form, before or after Wrangler's trimEnd, to the same pepper", () => {
+    for (const value of Object.values(received)) {
+      expect(decodeHexSecret(value)).toEqual(pepper);
+      expect(decodeHexSecret(value.trimEnd())).toEqual(pepper);
+    }
+    expect(decodeHexSecret(fixture.pepperHex.toUpperCase())).toEqual(pepper);
+  });
+
+  it("fails closed on anything that changes the value itself", () => {
+    const hex = fixture.pepperHex;
+    for (const broken of [hex.slice(0, -2), `${hex.slice(0, 10)} ${hex.slice(10)}`, `${hex}0`, `"${hex}"`, Buffer.from(hex, "utf16le").toString("latin1")]) {
+      expect(decodeHexSecret(broken)).toBeNull();
+    }
   });
 });

@@ -38,6 +38,7 @@
     "operator:cards": "node scripts/operator/cli.ts cards",
     "operator:drill": "node scripts/operator/cli.ts drill",
     "operator:rehearse-restore": "node scripts/operator/cli.ts rehearse-restore",
+    "operator:staging-sql": "node scripts/operator/cli.ts staging-sql",
     "lint": "eslint .",
     "typecheck": "next typegen && wrangler types --check && tsc -p tsconfig.json --noEmit && tsc -p worker/tsconfig.json --noEmit && tsc -p tests/tsconfig.json --noEmit && tsc -p scripts/operator/tsconfig.json --noEmit",
     "types:worker": "wrangler types",
@@ -50,6 +51,7 @@
     "worker:check": "wrangler deploy --dry-run --outdir .wrangler/dry-run",
     "staging:preflight": "node scripts/staging-preflight.mjs",
     "staging:dry-run": "wrangler deploy --dry-run --config wrangler.staging.jsonc --outdir .wrangler/staging-dry-run",
+    "staging:dry-run:isolated": "node scripts/staging-dry-run-isolated.mjs",
     "screenshots": "npm run build && playwright test --config playwright.visual.config.ts"
   },
   "dependencies": {

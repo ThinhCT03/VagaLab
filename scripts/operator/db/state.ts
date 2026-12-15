@@ -23,11 +23,20 @@ const WRANGLER_BIN = path.join(REPO_ROOT, "node_modules", "wrangler", "bin", "wr
 /**
  * operator: a database only the operator tooling reads, with its own placeholder ID.
  * dev-seed: shares the placeholder ID of wrangler.jsonc so `wrangler dev --persist-to` finds it.
+ * staging: the local source of truth for batches meant for a future staging D1, paired with a
+ *   staging operator home (docs/STAGING.md). Still local only: its own placeholder ID, no account.
  */
-export type StateRole = "operator" | "dev-seed";
+export type StateRole = "operator" | "dev-seed" | "staging";
+const STATE_ROLES: readonly StateRole[] = ["operator", "dev-seed", "staging"];
 export const DATABASE_IDS: Record<StateRole, string> = {
   operator: "00000000-0000-4000-8000-000000000003",
   "dev-seed": "00000000-0000-4000-8000-000000000000",
+  staging: "00000000-0000-4000-8000-000000000004",
+};
+const DATABASE_NAMES: Record<StateRole, string> = {
+  operator: "vagalab-operator-synthetic",
+  "dev-seed": "vagalab-local",
+  staging: "vagalab-staging-synthetic-local",
 };
 
 type StateMarker = { kind: string; version: number; purpose: string; role: StateRole };
@@ -57,13 +66,13 @@ export function localWranglerEnv(env: EnvVars = process.env): Record<string, str
 
 function writeConfig(stateDir: string, role: StateRole): void {
   const config = {
-    name: role === "operator" ? "vagalab-operator-synthetic" : "vagalab-dev-seed",
+    name: role === "dev-seed" ? "vagalab-dev-seed" : DATABASE_NAMES[role],
     compatibility_date: "2026-12-01",
     compatibility_flags: ["nodejs_compat"],
     d1_databases: [
       {
         binding: "DB",
-        database_name: role === "operator" ? "vagalab-operator-synthetic" : "vagalab-local",
+        database_name: DATABASE_NAMES[role],
         database_id: DATABASE_IDS[role],
         migrations_dir: MIGRATIONS_DIR,
       },
@@ -78,7 +87,7 @@ export function readStateMarker(stateDir: string): StateMarker | null {
   if (!existsSync(file)) return null;
   try {
     const value = JSON.parse(readFileSync(file, "utf8")) as Partial<StateMarker>;
-    if (value.kind === STATE_KIND && value.version === 1 && value.purpose === "SYNTHETIC" && (value.role === "operator" || value.role === "dev-seed")) {
+    if (value.kind === STATE_KIND && value.version === 1 && value.purpose === "SYNTHETIC" && STATE_ROLES.includes(value.role as StateRole)) {
       return value as StateMarker;
     }
   } catch {

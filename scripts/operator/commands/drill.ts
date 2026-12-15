@@ -62,10 +62,10 @@ function steps(io: Io, lines: string[]): void {
 type ImportDrill = { scenario: "incomplete-import" | "uncertain-import"; options: PlanOptions; missing: number; actor: string };
 type EventDrill = { scenario: "uncertain-event"; batchId: string; cardId: string; actor: string };
 
-async function importDrill(runtime: Runtime, db: OperatorDb, home: string, drill: ImportDrill): Promise<number> {
+async function importDrill(runtime: Runtime, db: OperatorDb, home: string, drill: ImportDrill, stateDir: string): Promise<number> {
   const { io } = runtime;
   const { scenario, options, missing, actor } = drill;
-  const plan = await planWithDb(runtime, db, options, home, false);
+  const plan = await planWithDb(runtime, db, options, home, false, stateDir);
   const batchId = plan.file.batchId;
   // Statements: hardware revision, batch, cards, BATCH_IMPORTED. The incomplete drill sends the
   // first two and all but `missing` cards, and never BATCH_IMPORTED.
@@ -171,5 +171,5 @@ export async function runDrill(runtime: Runtime, flags: Flags): Promise<number> 
   }
   const home = resolveOperatorHome(runtime.env);
   requireHome(home);
-  return withDb(runtime, stateDir, (db) => (drill.scenario === "uncertain-event" ? eventDrill(runtime, db, drill) : importDrill(runtime, db, home, drill)));
+  return withDb(runtime, stateDir, (db) => (drill.scenario === "uncertain-event" ? eventDrill(runtime, db, drill) : importDrill(runtime, db, home, drill, stateDir)));
 }

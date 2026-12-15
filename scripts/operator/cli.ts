@@ -27,6 +27,7 @@ import {
 } from "./commands/lifecycle.ts";
 import { runRehearseRestore } from "./commands/restore.ts";
 import { runInit, runReset, runSeed } from "./commands/setup.ts";
+import { STAGING_SQL_HELP, runStagingSql } from "./commands/staging.ts";
 import { EXIT, OperatorError } from "./errors.ts";
 import { type Runtime, defaultRuntime } from "./runtime.ts";
 
@@ -53,6 +54,7 @@ const HANDLERS: Record<CommandName, (runtime: Runtime, flags: Flags) => Promise<
   cards: runCards,
   drill: runDrill,
   "rehearse-restore": runRehearseRestore,
+  "staging-sql": runStagingSql,
 };
 
 const GENERAL_HELP = `VagaLab synthetic operator CLI · local only · purpose SYNTHETIC
@@ -98,9 +100,9 @@ batch IDs outside B0-<n>. Exit codes: 0 ok · 1 internal · 2 usage · 3 refused
 4 not ready · 5 stopped for review · 6 conflict. Guide: docs/OPERATOR.md`;
 
 const COMMAND_HELP: Record<CommandName, string> = {
-  init: "init [--state <dir>]\n  Creates the operator home (marker, synthetic pepper, artifact key) and the isolated database,\n  then applies every migration with wrangler --local. Safe to repeat: keys are never replaced.",
+  init: "init [--state <dir>] [--target local|staging]\n  Creates the operator home (marker, synthetic pepper, artifact key) and the isolated database,\n  then applies every migration with wrangler --local. Safe to repeat: keys are never replaced.\n  --target staging makes a dedicated staging home (VAGALAB_OPERATOR_HOME required) whose pepper is the\n  staging PIN_PEPPER_V1, with a staging state (default .wrangler/staging-operator-state).",
   plan:
-    "plan --sku VL-SC1 --revision 1.0 --count <1-100> [--batch B0-<n>] [--url-base invalid|local]\n     [--concurrency 1-8] [--dry-run] [--state <dir>]\n  Generates unique card IDs, six-digit PINs, salts and scrypt-v1 verifiers, the manifest v1 hash,\n  the public manufacturing CSV and sealed private files. Writes nothing to the database.\n  --batch defaults to the next free B0-<n>. --url-base invalid (default) uses\n  https://synthetic.vagalab.invalid; local uses http://localhost:8787. --dry-run writes nothing.",
+    "plan --sku VL-SC1 --revision 1.0 --count <1-100> [--batch B0-<n>] [--url-base invalid|local|staging]\n     [--concurrency 1-8] [--dry-run] [--state <dir>]\n  Generates unique card IDs, six-digit PINs, salts and scrypt-v1 verifiers, the manifest v1 hash,\n  the public manufacturing CSV and sealed private files. Writes nothing to the database.\n  --batch defaults to the next free B0-<n>. --url-base invalid (default) uses\n  https://synthetic.vagalab.invalid; local uses http://localhost:8787. --dry-run writes nothing.",
   import:
     "import --batch B0-<n> [--actor op-…] [--dry-run] [--after-review] [--state <dir>]\n  Imports a planned batch in one atomic database batch and verifies the read-back.\n  --after-review is required to try again after an import that committed nothing.",
   reconcile:
@@ -108,7 +110,7 @@ const COMMAND_HELP: Record<CommandName, string> = {
   status: "status --batch B0-<n> [--state <dir>]\n  Read-only comparison of the local plan, journal and database. Exit 0 when consistent, 5 to review.",
   list: "list [--state <dir>]\n  Batches in the isolated database plus local plans that are not in it.",
   issue:
-    "issue --sku VL-SC1 --revision 1.0 --count <1-100> [--batch B0-<n>] [--url-base invalid|local]\n      [--concurrency 1-8] [--actor op-…] [--state <dir>]\n  plan → import → reconcile. Ends with the batch RECONCILED and every card PROVISIONED/UNCLAIMED.",
+    "issue --sku VL-SC1 --revision 1.0 --count <1-100> [--batch B0-<n>] [--url-base invalid|local|staging]\n      [--concurrency 1-8] [--actor op-…] [--state <dir>]\n  plan → import → reconcile. Ends with the batch RECONCILED and every card PROVISIONED/UNCLAIMED.",
   seed: "seed [--count <1-100>] [--actor op-…]\n  Creates .wrangler/dev-seed-state with one reconciled VL-SC1 batch (default 3 cards).\n  Preview it with npm run preview:seed (port 8788).",
   inserts: "inserts --batch B0-<n> --decrypt-to <file outside the repository> [--state <dir>]\n  Writes the synthetic card ID/PIN list of a RECONCILED batch to a new file (mode 0600). Refuses a VOID batch\n  and leaves RETIRED cards out. Prints only the path and counts.",
   cleanup: "cleanup --batch B0-<n> [--yes]\n  Without --yes lists the files; with --yes deletes the batch's local artifacts.",
@@ -129,6 +131,7 @@ const COMMAND_HELP: Record<CommandName, string> = {
   cards: "cards --batch B0-<n> [--card <ID>] [--state <dir>]\n  Read-only: every card's lifecycle, QA and suspension, or one card's event history.",
   drill:
     "drill --scenario incomplete-import [--count N] [--missing K] | uncertain-import [--count N]\n      | uncertain-event --batch B0-<n> --card <ID>   [--actor op-…] [--state <dir>]\n  Creates the failure on purpose with an injected fault, checks the tool stopped as expected and\n  prints the recovery steps. Never against the dev seed. Drill batches stay in the database.\n  uncertain-event records a failed QA (SYNTHETIC_DRILL) on a PROVISIONED card without QA, so the\n  card is left held, never ready for issue.",
+  "staging-sql": STAGING_SQL_HELP,
   "rehearse-restore":
     "rehearse-restore [--state <dir>] [--keep]\n  Exports the isolated database with wrangler d1 export --local (from a copy), restores it into a\n  new temporary state, compares every table and the schema, probes the triggers and deletes the\n  temporary directory unless --keep. The source is only read.",
 };

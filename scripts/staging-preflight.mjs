@@ -6,6 +6,8 @@
  *   npm run staging:preflight                       check wrangler.staging.jsonc, migrations and the build
  *   ... -- --config <file>                          check another staging config (used by tests)
  *   ... -- --skip-build                             leave out the static export check
+ *   ... -- --assets <dir>                           check that export instead of the config's
+ *                                                   (for example .build/site/out from build:isolated)
  *
  * Exit 0 when every check passes, 1 otherwise. The placeholders in the committed
  * wrangler.staging.jsonc make it fail until the account values are filled in, by design.
@@ -13,6 +15,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseJsonc } from "./lib/jsonc.mjs";
 import { readMigrations } from "./migrations-lock.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -23,38 +26,11 @@ const option = (name) => {
 };
 const configPath = path.resolve(root, option("--config") ?? "wrangler.staging.jsonc");
 const skipBuild = args.includes("--skip-build");
+const assetsOverride = option("--assets");
 
 const LOCAL_PLACEHOLDER_IDS = /^00000000-0000-4000-8000-0000000000[0-9a-f]{2}$/i;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REQUIRED_SECRETS = ["PIN_PEPPER_V1", "RATE_LIMIT_KEY"];
-
-/** JSONC to JSON: drops // and /* *\/ comments outside strings and trailing commas. */
-function parseJsonc(text) {
-  let out = "";
-  let inString = false;
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i];
-    const next = text[i + 1];
-    if (inString) {
-      out += char;
-      if (char === "\\") out += text[++i] ?? "";
-      else if (char === '"') inString = false;
-    } else if (char === '"') {
-      inString = true;
-      out += char;
-    } else if (char === "/" && next === "/") {
-      while (i < text.length && text[i] !== "\n") i++;
-      out += "\n";
-    } else if (char === "/" && next === "*") {
-      i += 2;
-      while (i < text.length && !(text[i] === "*" && text[i + 1] === "/")) i++;
-      i++;
-    } else {
-      out += char;
-    }
-  }
-  return JSON.parse(out.replace(/,(\s*[}\]])/g, "$1"));
-}
 
 const results = [];
 const check = (ok, label, detail) => results.push({ ok: Boolean(ok), label, detail });
@@ -129,7 +105,7 @@ check(JSON.stringify(lock) === JSON.stringify(actual), "migrations match migrati
 
 // The static export is newer than its sources.
 if (!skipBuild) {
-  const assetsDir = path.resolve(path.dirname(configPath), config.assets?.directory ?? "./out");
+  const assetsDir = assetsOverride ? path.resolve(root, assetsOverride) : path.resolve(path.dirname(configPath), config.assets?.directory ?? "./out");
   const index = path.join(assetsDir, "index.html");
   const built = existsSync(index) ? statSync(index).mtimeMs : 0;
   const sources = Math.max(...["src", "shared", "public"].map((dir) => newestMtime(path.join(root, dir))));
