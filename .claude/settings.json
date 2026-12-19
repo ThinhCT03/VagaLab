@@ -16,14 +16,7 @@
       "Bash(git diff)",
       "Bash(git diff --stat)"
     ],
-    "ask": [
-      "Bash(npm install *)",
-      "Bash(npm ci *)",
-      "Bash(npx shadcn *)",
-      "Bash(npx wrangler *)",
-      "Bash(git commit *)",
-      "Bash(git push *)"
-    ],
+    "ask": [],
     "deny": [
       "Read(./node_modules/**)",
       "Read(./.next/**)",
