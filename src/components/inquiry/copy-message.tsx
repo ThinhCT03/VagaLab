@@ -2,6 +2,7 @@
 
 import { Check, Copy } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { useT } from "@/components/i18n/locale-provider";
 import { Button } from "@/components/ui/button";
 
 type CopyStatus = "idle" | "copied" | "manual";
@@ -22,6 +23,7 @@ const COPIED_RESET_MS = 4000;
  * manual copy instead. Nothing is sent, stored or submitted.
  */
 export function CopyMessage({ message, placeholder, rows = 5 }: CopyMessageProps) {
+  const t = useT();
   const id = useId();
   const ref = useRef<HTMLTextAreaElement>(null);
   // The status belongs to the exact text it was produced for; any change to the message resets it.
@@ -52,7 +54,7 @@ export function CopyMessage({ message, placeholder, rows = 5 }: CopyMessageProps
     <>
       <div>
         <label htmlFor={id} className="text-[14px] font-medium text-text-primary">
-          Lời nhắn
+          {t("Lời nhắn", "Message")}
         </label>
         <textarea
           id={id}
@@ -68,14 +70,17 @@ export function CopyMessage({ message, placeholder, rows = 5 }: CopyMessageProps
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <Button onClick={copy} disabled={!message} size="lg" className="max-sm:w-full">
           {status === "copied" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-          {status === "copied" ? "Đã sao chép" : "Sao chép lời nhắn"}
+          {status === "copied" ? t("Đã sao chép", "Copied") : t("Sao chép lời nhắn", "Copy message")}
         </Button>
         <p role="status" aria-live="polite" data-copy-status={status} className="min-h-5 text-[14px]">
           {status === "copied" ? (
-            <span className="text-led-green">Đã sao chép vào bộ nhớ tạm.</span>
+            <span className="text-led-green">{t("Đã sao chép vào bộ nhớ tạm.", "Copied to the clipboard.")}</span>
           ) : status === "manual" ? (
             <span className="text-text-primary">
-              Trình duyệt chặn sao chép tự động. Lời nhắn đã được chọn sẵn: nhấn giữ hoặc Ctrl+C để sao chép.
+              {t(
+                "Trình duyệt chặn sao chép tự động. Lời nhắn đã được chọn sẵn: nhấn giữ hoặc Ctrl+C để sao chép.",
+                "The browser blocked automatic copying. The message is selected for you: press and hold, or use Ctrl+C, to copy it.",
+              )}
             </span>
           ) : null}
         </p>

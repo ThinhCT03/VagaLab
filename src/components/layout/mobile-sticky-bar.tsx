@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
-import { PORTAL_NAV } from "@/lib/navigation";
+import { type Locale, translator } from "@/lib/i18n";
+import { navigation } from "@/lib/navigation";
 import { resolveInquiry } from "@/lib/inquiry";
 import { publicConfig } from "@/lib/public-config";
 import { cn } from "@/lib/utils";
@@ -10,8 +11,10 @@ import { cn } from "@/lib/utils";
  * channel when configured, otherwise status text. Body padding is reserved in globals via :has().
  * The label asks about the launch date; it never suggests an automatic notification signup.
  */
-export function MobileStickyBar() {
-  const primary = resolveInquiry(publicConfig).channels[0];
+export function MobileStickyBar({ locale }: { locale: Locale }) {
+  const t = translator(locale);
+  const { portal } = navigation(locale);
+  const primary = resolveInquiry(publicConfig, locale).channels[0];
 
   return (
     <div
@@ -26,16 +29,16 @@ export function MobileStickyBar() {
             target="_blank"
             className={cn(buttonVariants({ variant: "primary", size: "md" }), "flex-1")}
           >
-            Hỏi ngày mở bán · {primary.label}
+            {t("Hỏi ngày mở bán", "Ask about launch")} · {primary.label}
           </a>
         ) : (
           <p className="min-w-0 leading-tight">
-            <span className="mono-label block text-[10px] text-text-secondary">Trạng thái</span>
-            <span className="block truncate text-[14px] font-medium text-text-primary">Mẫu thử · chưa mở bán</span>
+            <span className="mono-label block text-[10px] text-text-secondary">{t("Trạng thái", "Status")}</span>
+            <span className="block truncate text-[14px] font-medium text-text-primary">{t("Mẫu thử · chưa mở bán", "Prototype · not on sale")}</span>
           </p>
         )}
-        <Link href={PORTAL_NAV.href} className={buttonVariants({ variant: "secondary", size: "md" })}>
-          {PORTAL_NAV.label}
+        <Link href={portal.href} className={buttonVariants({ variant: "secondary", size: "md" })}>
+          {portal.label}
         </Link>
       </div>
     </div>

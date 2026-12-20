@@ -55,7 +55,7 @@ test("a synthetic card goes from setup to a working redirect, is edited, conflic
   // 4–5. Login alone does not activate.
   await signIn(page, card);
   await expect(page.getByTestId("card-status")).toHaveText("Chưa kích hoạt");
-  await expect(page.getByRole("heading", { name: "Thiết lập lần đầu: chuyển hướng trực tiếp" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Thiết lập lần đầu: thẻ sẽ mở gì?" })).toBeVisible();
   await expect(page.getByTestId("public-url")).toHaveText(new RegExp(`/t/${card.cardId}$`));
   await expect(page.getByTestId("planned-features")).toContainText("chưa dùng được");
   expect(await cardLocation(request, card.cardId)).toBe(setupPath);
@@ -71,7 +71,7 @@ test("a synthetic card goes from setup to a working redirect, is edited, conflic
   await saveDestination(page, "https://EXAMPLE.com/a");
   await expect(page.getByTestId("save-ok")).toHaveText(TEXT.saved);
   await expect(page.getByTestId("card-status")).toHaveText("Đang hoạt động");
-  await expect(page.getByRole("heading", { name: "Đường dẫn chuyển hướng" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Nội dung thẻ sẽ mở" })).toBeVisible();
   await expect(page.getByTestId("try-card-link")).toHaveAttribute("href", `/t/${card.cardId}`);
 
   // 7. The permanent URL redirects to A, and the open is counted.

@@ -3,15 +3,24 @@
 import { Copy, Nfc, Phone, RotateCcw, UserPlus } from "lucide-react";
 import { useId, type Dispatch } from "react";
 import { BIO_LIMITS, codePointLength } from "../../../../shared/bio-limits";
+import { useLocale, useT } from "@/components/i18n/locale-provider";
 import { Button } from "@/components/ui/button";
+import { type Locale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { DESTINATIONS, destinationById, type FeatureInfo } from "./demo-data";
+import { demoProfile, DESTINATIONS, destinationById, type FeatureInfo } from "./demo-data";
 import { profileErrors, type NoticeKind, type PlaygroundEvent, type PlaygroundState } from "./playground-state";
 
-export const NOTICE_TEXT: Record<NoticeKind, { panel: string; phone: string }> = {
-  vcard: { panel: "Đã tạo vCard · mô phỏng, không có tệp nào được tải xuống.", phone: "Đã tạo vCard" },
-  copy: { panel: "Đã sao chép · mô phỏng, bộ nhớ tạm của bạn không thay đổi.", phone: "Đã sao chép số tài khoản" },
-  call: { panel: "Mô phỏng · không thực hiện cuộc gọi nào.", phone: "Mô phỏng · không gọi thật" },
+export const NOTICE_TEXT: Record<Locale, Record<NoticeKind, { panel: string; phone: string }>> = {
+  vi: {
+    vcard: { panel: "Đã tạo vCard · mô phỏng, không có tệp nào được tải xuống.", phone: "Đã tạo vCard" },
+    copy: { panel: "Đã sao chép · mô phỏng, bộ nhớ tạm của bạn không thay đổi.", phone: "Đã sao chép số tài khoản" },
+    call: { panel: "Mô phỏng · không thực hiện cuộc gọi nào.", phone: "Mô phỏng · không gọi thật" },
+  },
+  en: {
+    vcard: { panel: "vCard created · simulation, no file was downloaded.", phone: "vCard created" },
+    copy: { panel: "Copied · simulation, your clipboard has not changed.", phone: "Account number copied" },
+    call: { panel: "Simulation · no call was made.", phone: "Simulation · no real call" },
+  },
 };
 
 type FeatureControlsProps = {
@@ -24,6 +33,7 @@ type FeatureControlsProps = {
 
 /** Description and contextual controls for the selected feature. Renders inside the tabpanel. */
 export function FeatureControls({ feature, state, dispatch, onTap, cardUrl }: FeatureControlsProps) {
+  const locale = useLocale();
   return (
     <div data-testid={`controls-${feature.id}`}>
       <p className="mono-label text-accent-gold">
@@ -42,7 +52,7 @@ export function FeatureControls({ feature, state, dispatch, onTap, cardUrl }: Fe
       </div>
 
       <p role="status" aria-live="polite" className="mono-label mt-4 min-h-[1.4em] text-[10.5px] tracking-[0.08em] normal-case text-accent-gold" data-testid="playground-notice">
-        {state.notice ? NOTICE_TEXT[state.notice.kind].panel : ""}
+        {state.notice ? NOTICE_TEXT[locale][state.notice.kind].panel : ""}
       </p>
     </div>
   );
@@ -67,6 +77,7 @@ function TextField({
   onChange: (value: string) => void;
   testId: string;
 }) {
+  const t = useT();
   const id = useId();
   const count = codePointLength(value.normalize("NFC"));
   return (
@@ -74,9 +85,9 @@ function TextField({
       <div className="flex items-baseline justify-between gap-3">
         <label htmlFor={id} className="text-[14px] font-semibold text-text-primary">
           {label}
-          {optional ? <span className="ml-1.5 font-normal text-text-secondary">(không bắt buộc)</span> : null}
+          {optional ? <span className="ml-1.5 font-normal text-text-secondary">{t("(không bắt buộc)", "(optional)")}</span> : null}
         </label>
-        <span id={`${id}-count`} className="font-mono text-[11px] text-text-secondary" aria-label={`${count} trên ${max} ký tự`}>
+        <span id={`${id}-count`} className="font-mono text-[11px] text-text-secondary" aria-label={t(`${count} trên ${max} ký tự`, `${count} of ${max} characters`)}>
           {count}/{max}
         </span>
       </div>
@@ -98,7 +109,7 @@ function TextField({
         )}
       />
       {error ? (
-        <p id={`${id}-error`} className="mt-1.5 text-[13px] text-[#f87171]">
+        <p id={`${id}-error`} className="mt-1.5 text-[13px] text-text-danger">
           {error}
         </p>
       ) : null}
@@ -107,11 +118,13 @@ function TextField({
 }
 
 function ProfileControls({ state, dispatch }: { state: PlaygroundState; dispatch: Dispatch<PlaygroundEvent> }) {
-  const errors = profileErrors(state.profile);
+  const t = useT();
+  const locale = useLocale();
+  const errors = profileErrors(state.profile, locale);
   return (
     <div className="space-y-5">
       <TextField
-        label="Tên hiển thị"
+        label={t("Tên hiển thị", "Display name")}
         value={state.profile.displayName}
         max={BIO_LIMITS.displayName.max}
         error={errors.displayName}
@@ -119,7 +132,7 @@ function ProfileControls({ state, dispatch }: { state: PlaygroundState; dispatch
         testId="input-name"
       />
       <TextField
-        label="Chức danh"
+        label={t("Chức danh", "Role")}
         optional
         value={state.profile.role}
         max={BIO_LIMITS.role.max}
@@ -127,30 +140,26 @@ function ProfileControls({ state, dispatch }: { state: PlaygroundState; dispatch
         testId="input-role"
       />
       <div className="flex flex-wrap gap-3 pt-1">
-        <Button variant="secondary" onClick={() => dispatch({ type: "resetProfile" })} data-testid="reset-profile">
+        <Button variant="secondary" onClick={() => dispatch({ type: "resetProfile", profile: demoProfile(locale) })} data-testid="reset-profile">
           <RotateCcw aria-hidden="true" />
-          Khôi phục mẫu
+          {t("Khôi phục mẫu", "Restore example")}
         </Button>
         <Button variant="ghost" onClick={() => dispatch({ type: "notify", kind: "vcard" })} data-testid="try-vcard">
           <UserPlus aria-hidden="true" />
-          Thử lưu danh bạ
+          {t("Thử lưu danh bạ", "Try saving the contact")}
         </Button>
       </div>
       <p className="text-[13px] leading-relaxed text-text-secondary">
-        Nội dung bạn nhập chỉ nằm trong trang này: không lưu lại, không gửi đi và mất khi tải lại trang.
+        {t(
+          "Nội dung bạn nhập chỉ nằm trong trang này: không lưu lại, không gửi đi và mất khi tải lại trang.",
+          "What you type stays on this page: it is not saved or sent, and disappears when you reload.",
+        )}
       </p>
     </div>
   );
 }
 
 /* ---------- 02 · Chuyển hướng ---------- */
-
-const REDIRECT_STATUS: Record<PlaygroundState["redirect"]["phase"], string> = {
-  idle: "",
-  detect: "Điện thoại đã nhận thẻ…",
-  loading: "Đang chuyển hướng…",
-  shown: "",
-};
 
 function RedirectControls({
   state,
@@ -163,15 +172,22 @@ function RedirectControls({
   onTap: () => void;
   cardUrl: string;
 }) {
+  const t = useT();
   const name = useId();
   const saved = destinationById(state.destination);
   const target = destinationById(state.redirect.target);
-  const status = state.redirect.phase === "shown" ? `Đã mở ${target.host}${target.path} · mô phỏng` : REDIRECT_STATUS[state.redirect.phase];
+  const opened = `${target.host}${target.path}`;
+  const status = {
+    idle: "",
+    detect: t("Điện thoại đã nhận thẻ…", "The phone has detected the card…"),
+    loading: t("Đang chuyển hướng…", "Redirecting…"),
+    shown: t(`Đã mở ${opened} · mô phỏng`, `Opened ${opened} · simulation`),
+  }[state.redirect.phase];
 
   return (
     <div>
       <fieldset>
-        <legend className="mono-label mb-2 text-text-secondary">Đích đến đang lưu</legend>
+        <legend className="mono-label mb-2 text-text-secondary">{t("Đích đến đang lưu", "Saved destination")}</legend>
         <div className="border-t border-border-subtle">
           {DESTINATIONS.map((destination) => {
             const checked = destination.id === state.destination;
@@ -203,7 +219,7 @@ function RedirectControls({
                   <span className={cn("size-2 rounded-full bg-accent-gold transition-opacity", checked ? "opacity-100" : "opacity-0")} />
                 </span>
                 <span className="min-w-0 flex-1 py-2 leading-snug">
-                  <span className="block text-[15px] font-semibold">{destination.label}</span>
+                  <span className="block text-[15px] font-semibold">{t(destination.label, destination.labelEn)}</span>
                   <span className="block truncate font-mono text-[12px] text-text-secondary">
                     {destination.host}
                     {destination.path}
@@ -218,7 +234,7 @@ function RedirectControls({
       <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
         <Button size="lg" onClick={onTap} data-testid="redirect-tap">
           <Nfc aria-hidden="true" />
-          Chạm thử thẻ
+          {t("Chạm thử thẻ", "Try a tap")}
         </Button>
         <span role="status" aria-live="polite" className="text-[13.5px] text-text-secondary" data-testid="redirect-status">
           {status}
@@ -227,13 +243,13 @@ function RedirectControls({
 
       <dl className="mt-6 border-t border-border-subtle text-[14px]">
         <div className="grid grid-cols-[minmax(7rem,38%)_1fr] gap-4 border-b border-border-subtle py-2.5">
-          <dt className="mono-label self-center text-text-secondary">URL trong chip</dt>
+          <dt className="mono-label self-center text-text-secondary">{t("URL trong chip", "URL in the chip")}</dt>
           <dd className="min-w-0 break-words text-text-primary">
-            <span className="font-mono text-[13px]">{cardUrl}</span> · không đổi
+            <span className="font-mono text-[13px]">{cardUrl}</span> · {t("không đổi", "unchanged")}
           </dd>
         </div>
         <div className="grid grid-cols-[minmax(7rem,38%)_1fr] gap-4 border-b border-border-subtle py-2.5">
-          <dt className="mono-label self-center text-text-secondary">Chuyển tới</dt>
+          <dt className="mono-label self-center text-text-secondary">{t("Chuyển tới", "Leads to")}</dt>
           <dd className="min-w-0 font-mono text-[13px] break-words text-accent-gold">
             {saved.host}
             {saved.path}
@@ -247,17 +263,27 @@ function RedirectControls({
 /* ---------- 03 · Chuyển khoản ---------- */
 
 function VietQrControls({ dispatch }: { dispatch: Dispatch<PlaygroundEvent> }) {
+  const t = useT();
   return (
     <div>
       <Button variant="secondary" onClick={() => dispatch({ type: "notify", kind: "copy" })} data-testid="copy-account">
         <Copy aria-hidden="true" />
-        Sao chép số tài khoản
+        {t("Sao chép số tài khoản", "Copy account number")}
       </Button>
       <ul className="mt-6 border-t border-border-subtle text-[14.5px]">
         {[
-          "Tùy chọn: chỉ hiển thị khi bạn bật và xác nhận đúng ngân hàng, số tài khoản.",
-          "Không thu thập số tiền, thông tin đăng nhập ngân hàng hay lịch sử giao dịch.",
-          "Ngân hàng, tài khoản và mã QR trong hình đều là mẫu, không thể thanh toán.",
+          t(
+            "Tùy chọn: chỉ hiển thị khi bạn bật và xác nhận đúng ngân hàng, số tài khoản.",
+            "Optional: only shown once you turn it on and confirm the bank and account number.",
+          ),
+          t(
+            "Không thu thập số tiền, thông tin đăng nhập ngân hàng hay lịch sử giao dịch.",
+            "No amounts, banking logins or transaction history are collected.",
+          ),
+          t(
+            "Ngân hàng, tài khoản và mã QR trong hình đều là mẫu, không thể thanh toán.",
+            "The bank, account and QR code shown are samples and cannot receive payments.",
+          ),
         ].map((line) => (
           <li key={line} className="flex gap-3 border-b border-border-subtle py-2.5 leading-snug">
             <span aria-hidden="true" className="mt-[0.55em] size-1 shrink-0 rounded-full bg-accent-gold" />
@@ -272,6 +298,7 @@ function VietQrControls({ dispatch }: { dispatch: Dispatch<PlaygroundEvent> }) {
 /* ---------- 04 · Báo mất ---------- */
 
 function LostControls({ state, dispatch }: { state: PlaygroundState; dispatch: Dispatch<PlaygroundEvent> }) {
+  const t = useT();
   const labelId = useId();
   return (
     <div>
@@ -286,10 +313,12 @@ function LostControls({ state, dispatch }: { state: PlaygroundState; dispatch: D
       >
         <span className="min-w-0">
           <span id={labelId} className="block text-[15px] font-semibold text-text-primary">
-            Chế độ báo mất
+            {t("Chế độ báo mất", "Lost mode")}
           </span>
-          <span className={cn("block text-[13.5px]", state.lost ? "text-[#f87171]" : "text-text-secondary")}>
-            {state.lost ? "Đang bật · hồ sơ đang được ẩn" : "Đang tắt · hồ sơ hiển thị bình thường"}
+          <span className={cn("block text-[13.5px]", state.lost ? "text-text-danger" : "text-text-secondary")}>
+            {state.lost
+              ? t("Đang bật · hồ sơ đang được ẩn", "On · the profile is hidden")
+              : t("Đang tắt · hồ sơ hiển thị bình thường", "Off · the profile is shown as usual")}
           </span>
         </span>
         <span
@@ -312,16 +341,19 @@ function LostControls({ state, dispatch }: { state: PlaygroundState; dispatch: D
         <div className="mt-5 flex flex-wrap gap-3">
           <Button variant="secondary" onClick={() => dispatch({ type: "notify", kind: "call" })} data-testid="try-call">
             <Phone aria-hidden="true" />
-            Thử gọi cho chủ thẻ
+            {t("Thử gọi cho chủ thẻ", "Try calling the owner")}
           </Button>
           <Button onClick={() => dispatch({ type: "setLost", on: false })} data-testid="restore-profile">
             <RotateCcw aria-hidden="true" />
-            Khôi phục hồ sơ
+            {t("Khôi phục hồ sơ", "Restore the profile")}
           </Button>
         </div>
       ) : (
         <p className="mt-4 text-[13.5px] leading-relaxed text-text-secondary">
-          Bật công tắc để xem trang mà người nhặt được thẻ sẽ thấy. Số điện thoại trong bản xem thử là số giả, đã che bớt.
+          {t(
+            "Bật công tắc để xem trang mà người nhặt được thẻ sẽ thấy. Số điện thoại trong bản xem thử là số giả, đã che bớt.",
+            "Turn the switch on to see what a finder would see. The phone number in this preview is fake and partly hidden.",
+          )}
         </p>
       )}
     </div>

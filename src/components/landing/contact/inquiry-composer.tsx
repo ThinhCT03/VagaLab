@@ -3,10 +3,12 @@
 import { Minus, Plus } from "lucide-react";
 import Link from "next/link";
 import { useId, useState } from "react";
+import { useLocale, useT } from "@/components/i18n/locale-provider";
 import { ComposerFrame } from "@/components/inquiry/composer-frame";
 import { CopyMessage } from "@/components/inquiry/copy-message";
 import { useCampaignCode } from "@/components/inquiry/use-campaign-code";
 import { buildInquiryMessage, validateQuantity, type InquiryIntent } from "@/lib/inquiry";
+import { localizedPath } from "@/lib/i18n";
 import { INQUIRY_LIMITS, type InquiryProduct } from "@/lib/public-config";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +22,8 @@ type InquiryComposerProps = {
  * Clipboard API. Nothing is stored, sent or submitted; the visitor sends the message themselves.
  */
 export function InquiryComposer({ products, intent }: InquiryComposerProps) {
+  const t = useT();
+  const locale = useLocale();
   const ids = useId();
   const [sku, setSku] = useState(products[0].sku);
   const [quantityRaw, setQuantityRaw] = useState(String(INQUIRY_LIMITS.minQuantity));
@@ -27,8 +31,8 @@ export function InquiryComposer({ products, intent }: InquiryComposerProps) {
   const code = useCampaignCode();
 
   const product = products.find((p) => p.sku === sku) ?? products[0];
-  const quantity = validateQuantity(quantityRaw);
-  const message = quantity.ok ? buildInquiryMessage({ product, quantity: quantity.value, acrylic, intent, code }) : null;
+  const quantity = validateQuantity(quantityRaw, locale);
+  const message = quantity.ok ? buildInquiryMessage({ product, quantity: quantity.value, acrylic, intent, code, locale }) : null;
 
   function step(delta: 1 | -1) {
     const base = quantity.ok ? quantity.value : delta > 0 ? INQUIRY_LIMITS.minQuantity - 1 : INQUIRY_LIMITS.minQuantity + 1;
@@ -42,10 +46,10 @@ export function InquiryComposer({ products, intent }: InquiryComposerProps) {
   const atMax = quantity.ok && quantity.value >= INQUIRY_LIMITS.maxQuantity;
 
   return (
-    <ComposerFrame title="Soạn lời nhắn" meta={product.sku}>
+    <ComposerFrame title={t("Soạn lời nhắn", "Write a message")} meta={product.sku}>
         {products.length > 1 ? (
           <fieldset>
-            <legend className="text-[14px] font-medium text-text-primary">Sản phẩm</legend>
+            <legend className="text-[14px] font-medium text-text-primary">{t("Sản phẩm", "Product")}</legend>
             <div className="mt-2 grid gap-2">
               {products.map((option) => (
                 <label
@@ -61,31 +65,31 @@ export function InquiryComposer({ products, intent }: InquiryComposerProps) {
                     className="size-4 accent-accent-gold"
                   />
                   <span className="text-[15px] text-text-primary">{option.name}</span>
-                  <span className="mono-label ml-auto text-text-secondary">{option.note}</span>
+                  <span className="mono-label ml-auto text-text-secondary">{t(option.note, option.noteEn)}</span>
                 </label>
               ))}
             </div>
           </fieldset>
         ) : (
           <div>
-            <p className="text-[14px] font-medium text-text-primary">Sản phẩm</p>
+            <p className="text-[14px] font-medium text-text-primary">{t("Sản phẩm", "Product")}</p>
             <p className="mt-2 flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 border-l-2 border-accent-gold pl-3">
               <span className="text-[16px] font-semibold text-text-primary">{product.name}</span>
-              <span className="mono-label text-text-secondary">{product.note}</span>
+              <span className="mono-label text-text-secondary">{t(product.note, product.noteEn)}</span>
             </p>
           </div>
         )}
 
         <div>
           <label htmlFor={quantityId} className="text-[14px] font-medium text-text-primary">
-            Số lượng thẻ
+            {t("Số lượng thẻ", "Number of cards")}
           </label>
           <div className="mt-2 flex items-stretch">
             <button
               type="button"
               onClick={() => step(-1)}
               disabled={atMin}
-              aria-label="Giảm số lượng"
+              aria-label={t("Giảm số lượng", "Decrease quantity")}
               aria-controls={quantityId}
               className="grid size-11 place-items-center border border-border-subtle text-text-primary transition-colors outline-accent-gold hover:bg-bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 disabled:text-text-secondary/50 disabled:hover:bg-transparent"
             >
@@ -110,7 +114,7 @@ export function InquiryComposer({ products, intent }: InquiryComposerProps) {
               type="button"
               onClick={() => step(1)}
               disabled={atMax}
-              aria-label="Tăng số lượng"
+              aria-label={t("Tăng số lượng", "Increase quantity")}
               aria-controls={quantityId}
               className="grid size-11 place-items-center border border-border-subtle text-text-primary transition-colors outline-accent-gold hover:bg-bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 disabled:text-text-secondary/50 disabled:hover:bg-transparent"
             >
@@ -127,10 +131,10 @@ export function InquiryComposer({ products, intent }: InquiryComposerProps) {
               </p>
               {quantity.bulk ? (
                 <Link
-                  href="/b2b"
+                  href={localizedPath("/b2b", locale)}
                   className="inline-flex min-h-11 items-center text-[14px] text-accent-gold underline underline-offset-4"
                 >
-                  Xem trang Doanh nghiệp
+                  {t("Xem trang Doanh nghiệp", "See the Business page")}
                 </Link>
               ) : null}
             </>
@@ -145,11 +149,12 @@ export function InquiryComposer({ products, intent }: InquiryComposerProps) {
             className="size-5 shrink-0 accent-accent-gold"
           />
           <span className="text-[15px] text-text-primary">
-            Quan tâm bộ mica bảo vệ <span className="text-text-secondary">(phụ kiện tùy chọn)</span>
+            {t("Quan tâm bộ mica bảo vệ", "Interested in the acrylic protection set")}{" "}
+            <span className="text-text-secondary">{t("(phụ kiện tùy chọn)", "(optional accessory)")}</span>
           </span>
         </label>
 
-        <CopyMessage message={message} placeholder="Sửa số lượng để xem lời nhắn." />
+        <CopyMessage message={message} placeholder={t("Sửa số lượng để xem lời nhắn.", "Correct the quantity to see the message.")} />
     </ComposerFrame>
   );
 }

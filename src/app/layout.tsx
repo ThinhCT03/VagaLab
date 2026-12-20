@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { THEME_COLOR, THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 // next/font downloads at build time and self-hosts the files in the static export.
@@ -37,23 +38,20 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0B0C0E",
+  themeColor: THEME_COLOR.dark,
   // Lets env(safe-area-inset-*) reach the sticky bar and mobile menu on notched phones.
   viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="vi" className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}>
-      <body>
-        <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-accent-gold focus:px-4 focus:py-3 focus:font-semibold focus:text-bg-primary"
-        >
-          Bỏ qua tới nội dung chính
-        </a>
-        {children}
-      </body>
+    // English pages get lang="en" after the export (scripts/localize-export.mjs), and data-theme is
+    // set before first paint, so both attributes may differ from what React rendered.
+    <html lang="vi" className={`${plusJakarta.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
+      <body>{children}</body>
     </html>
   );
 }

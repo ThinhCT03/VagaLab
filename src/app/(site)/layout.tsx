@@ -1,13 +1,5 @@
-import { Footer } from "@/components/layout/footer";
-import { Navbar } from "@/components/layout/navbar";
+import { SiteShell } from "@/components/layout/site-shell";
 
-/** Public storefront chrome for /, /docs, /b2b and /privacy. */
-export default function SiteLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return (
-    <>
-      <Navbar />
-      {children}
-      <Footer />
-    </>
-  );
+export default function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <SiteShell locale="vi">{children}</SiteShell>;
 }

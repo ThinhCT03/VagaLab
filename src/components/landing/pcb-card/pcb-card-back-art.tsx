@@ -1,4 +1,5 @@
 import { LOGO_PATHS } from "@/components/layout/brand-mark";
+import type { Locale } from "@/lib/i18n";
 import {
   BOARD,
   KEY_HOLE,
@@ -20,7 +21,10 @@ const KEY_X = BOARD.w - KEY_HOLE.cx;
 /** Fictitious card ID in the docs/API.md format (six characters). */
 export const DEMO_CARD_ID = "8X92AZ";
 
-const BACK_TITLE = `Mặt sau thẻ VagaLab: logo VagaLab.vn, hướng dẫn chạm điện thoại hoặc quét mã QR, mã QR riêng của thẻ và Card ID ${DEMO_CARD_ID}. Mã QR trong hình chỉ là minh họa.`;
+const BACK_TITLE: Record<Locale, string> = {
+  vi: `Mặt sau thẻ VagaLab: logo VagaLab.vn, hướng dẫn chạm điện thoại hoặc quét mã QR, mã QR riêng của thẻ và Card ID ${DEMO_CARD_ID}. Mã QR trong hình chỉ là minh họa.`,
+  en: `The back of a VagaLab card: the VagaLab.vn logo, instructions in Vietnamese to tap a phone or scan the QR code, the card's own QR code and Card ID ${DEMO_CARD_ID}. The QR code in this picture is only an illustration.`,
+};
 
 const QR = { x: 572, y: 176, size: 196, modules: 25 } as const;
 
@@ -107,10 +111,10 @@ function Instructions() {
  * VagaLab Signature NFC Card, rear. Flat, front-on view after the Rev 1.0 slide: instructions,
  * a per-card QR and the Card ID. The PIN is never printed on the PCB.
  */
-export function PcbCardBackArt() {
+export function PcbCardBackArt({ locale }: { locale: Locale }) {
   return (
     <svg viewBox="-40 -30 936 630" className="block h-full w-full" role="img" aria-labelledby="vlb-art-title">
-      <title id="vlb-art-title">{BACK_TITLE}</title>
+      <title id="vlb-art-title">{BACK_TITLE[locale]}</title>
       <CardDefs prefix={P} />
 
       <ellipse cx={BOARD.w / 2} cy={BOARD.h + 26} rx={420} ry={26} fill={`url(#${P}-floor)`} />

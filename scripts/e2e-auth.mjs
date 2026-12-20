@@ -8,6 +8,8 @@
  *   ... --serve                           set everything up and keep the preview running for manual
  *                                         testing (prints the fixture path); stop with Ctrl+C
  *   ... --keep                            keep the temporary directory afterwards
+ *   VAGALAB_AUTH_PORT=8799 (environment)  use 8799 and 8800 instead of 8789 and 8790, for example
+ *                                         while a --serve preview is running
  *   other arguments go to Playwright
  *
  * Every run uses a new temporary directory outside the repository:
@@ -39,10 +41,11 @@ const serveOnly = flag("--serve");
 const keep = flag("--keep") || serveOnly;
 const playwrightArgs = args.filter((arg) => !["--isolated", "--no-build", "--serve", "--keep"].includes(arg));
 
-export const AUTH_PORT = 8789;
-export const SECOND_PORT = 8790;
+export const AUTH_PORT = Number(process.env.VAGALAB_AUTH_PORT ?? 8789);
+export const SECOND_PORT = AUTH_PORT + 1;
+if (!Number.isInteger(AUTH_PORT) || AUTH_PORT < 1024 || AUTH_PORT > 65534) throw new Error("VAGALAB_AUTH_PORT must be a port from 1024 to 65534");
 const PROJECTS = ["mobile-360", "desktop-1280"];
-const PER_PROJECT = ["flow", "wrong", "limit", "mismatch", "keyboard", "suspended", "storage", "redirect", "editor"];
+const PER_PROJECT = ["flow", "wrong", "limit", "mismatch", "keyboard", "suspended", "storage", "redirect", "editor", "bio", "lost"];
 const SHARED_ISSUED = ["multi", "retired"];
 const SHARED_HELD = ["quarantined", "provisioned"];
 
@@ -192,6 +195,7 @@ try {
     VAGALAB_AUTH_E2E_FIXTURE: fixtureFile,
     VAGALAB_AUTH_E2E_CONFIG: path.join(temp, "wrangler.jsonc"),
     VAGALAB_AUTH_E2E_STATE: state,
+    VAGALAB_AUTH_PORT: String(AUTH_PORT),
   };
   console.log(`Synthetic batch ${batch}: ${issued} issued (2 suspended, 1 retired), 1 quarantined, 1 provisioned.`);
 

@@ -1,9 +1,12 @@
-import { DOC_STATUS_LABEL, type DocSection } from "@/content/docs";
+import type { DocSection } from "@/content/docs";
+import { docStatusLabel } from "@/content/localized";
+import { type Locale, translator } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { DocIllustrationView } from "./illustrations";
 
 /** One guide section: index and status, title, lead, numbered steps, notes and an illustration. */
-export function DocSectionView({ section }: { section: DocSection }) {
+export function DocSectionView({ section, locale }: { section: DocSection; locale: Locale }) {
+  const t = translator(locale);
   const headingId = `${section.id}-title`;
   const planned = section.status === "planned";
   return (
@@ -19,7 +22,7 @@ export function DocSectionView({ section }: { section: DocSection }) {
             <span className="text-accent-gold">{section.index}</span>
             <span aria-hidden="true" className="h-px w-6 bg-border-subtle" />
             <span data-doc-status={section.status} className={planned ? "text-text-secondary" : "text-text-primary"}>
-              {DOC_STATUS_LABEL[section.status]}
+              {docStatusLabel(locale)[section.status]}
             </span>
           </p>
           <h2 id={headingId} className="mt-4 text-[24px] leading-[1.25] font-bold text-text-primary md:text-[28px]">
@@ -51,7 +54,7 @@ export function DocSectionView({ section }: { section: DocSection }) {
 
           {section.notes ? (
             <div className="mt-6 max-w-[62ch] border-l-2 border-accent-gold/60 pl-4">
-              <p className="mono-label text-text-secondary">Lưu ý</p>
+              <p className="mono-label text-text-secondary">{t("Lưu ý", "Good to know")}</p>
               <ul className="mt-2 space-y-2">
                 {section.notes.map((note) => (
                   <li key={note} className="text-[15px] leading-[1.6] text-text-secondary">
@@ -64,10 +67,10 @@ export function DocSectionView({ section }: { section: DocSection }) {
         </div>
 
         {section.illustration ? (
-          <figure className="mt-8 border border-border-subtle bg-bg-surface/40 p-4 md:mt-2 md:self-start">
-            <DocIllustrationView id={section.illustration} />
+          <figure className="theme-dark mt-8 border border-border-subtle bg-bg-primary p-4 md:mt-2 md:self-start">
+            <DocIllustrationView id={section.illustration} locale={locale} />
             <figcaption className="mono-label mt-3 border-t border-border-subtle pt-3 text-text-secondary">
-              Minh họa · {section.index}
+              {t("Minh họa", "Illustration")} · {section.index}
             </figcaption>
           </figure>
         ) : null}

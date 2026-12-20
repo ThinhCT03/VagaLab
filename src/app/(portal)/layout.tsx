@@ -1,11 +1,5 @@
-import { PortalHeader } from "@/components/layout/portal-header";
+import { PortalShell } from "@/components/layout/site-shell";
 
-/** Owner portal chrome. Separate from storefront navigation (docs/DESIGN_SYSTEM.md). */
-export default function PortalLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return (
-    <>
-      <PortalHeader />
-      {children}
-    </>
-  );
+export default function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <PortalShell locale="vi">{children}</PortalShell>;
 }

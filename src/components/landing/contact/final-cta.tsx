@@ -1,4 +1,5 @@
 import { Container } from "@/components/ui/container";
+import { type Locale, translator } from "@/lib/i18n";
 import { resolveInquiry } from "@/lib/inquiry";
 import { SECTION_IDS } from "@/lib/navigation";
 import { INQUIRY_PRODUCTS, publicConfig } from "@/lib/public-config";
@@ -9,8 +10,9 @@ import { InquiryComposer } from "./inquiry-composer";
  * Closing section: one question, one sentence and the inquiry flow. The graphic is the card's
  * NFC antenna redrawn as hairlines, running off the right edge. No counters, scarcity or reviews.
  */
-export function FinalCta() {
-  const view = resolveInquiry(publicConfig);
+export function FinalCta({ locale }: { locale: Locale }) {
+  const t = translator(locale);
+  const view = resolveInquiry(publicConfig, locale);
   const headingId = `${SECTION_IDS.contact}-title`;
   return (
     <section
@@ -23,16 +25,19 @@ export function FinalCta() {
         <p className="mono-label flex items-center gap-3 text-text-secondary">
           <span className="text-accent-gold">05</span>
           <span aria-hidden="true" className="h-px w-6 bg-border-subtle" />
-          <span>Liên hệ</span>
+          <span>{t("Liên hệ", "Contact")}</span>
         </p>
         <h2
           id={headingId}
           className="mt-6 max-w-[13ch] text-[36px] leading-[1.12] font-bold tracking-[-0.012em] text-balance text-text-primary sm:text-[48px] lg:text-[60px]"
         >
-          Sẵn sàng cho lần chạm đầu tiên?
+          {t("Sẵn sàng cho lần chạm đầu tiên?", "Ready for the first tap?")}
         </h2>
         <p className="mt-6 max-w-[34ch] text-[18px] leading-[1.6] text-text-primary/85 md:text-[20px]">
-          Trở thành một trong những người đầu tiên trải nghiệm VagaLab Signature NFC Card.
+          {t(
+            "Trở thành một trong những người đầu tiên trải nghiệm VagaLab Signature NFC Card.",
+            "Be one of the first to try the VagaLab Signature NFC Card.",
+          )}
         </p>
         <p aria-hidden="true" className="mono-label mt-8 hidden text-text-secondary md:block">
           13.56 MHz · {INQUIRY_PRODUCTS[0].sku}
@@ -40,7 +45,8 @@ export function FinalCta() {
         <div className="mt-14 md:mt-20">
           <InquiryPanel
             view={view}
-            firstStep="Chọn sản phẩm và số lượng"
+            locale={locale}
+            firstStep={t("Chọn sản phẩm và số lượng", "Choose the product and quantity")}
             composer={<InquiryComposer products={INQUIRY_PRODUCTS} intent={view.intent} />}
           />
         </div>

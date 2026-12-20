@@ -38,7 +38,7 @@ verify-pin, session, logout, GET `/api/cards/{id}` and change-pin are live in `w
 
 ### Implemented in slice 5
 
-- **PUT `/api/cards/{id}`** accepts only `action: "SAVE"` with `mode: "REDIRECT"` and exactly `{revision, action, mode, targetUrl, consentAccepted, consentVersion}`. A missing `action` or `mode`, or any extra or missing key, is 400 `INVALID_REQUEST`. Another action (`LOST_ON`, `LOST_OFF`, anything else) is 422 `INVALID_FIELD` `action`, and `mode: "BIO"` is 422 `INVALID_FIELD` `mode`. Nothing is saved, and these stay refused until slice 6.
+- **PUT `/api/cards/{id}`** with `action: "SAVE"` and `mode: "REDIRECT"` takes exactly `{revision, action, mode, targetUrl, consentAccepted, consentVersion}`. A missing `action` or `mode`, or any extra or missing key, is 400 `INVALID_REQUEST`. An unknown action is 422 `INVALID_FIELD` `action`, and an unknown mode is 422 `INVALID_FIELD` `mode`. The Bio mode and the Lost actions followed in slice 6 (below).
 - Order of checks: Origin, body, session (401) and own card (404), then `revision`, then `targetUrl` (422 `INVALID_FIELD`), then consent. Consent requires `consentAccepted: true` (else 422 `CONSENT_REQUIRED` `consentAccepted`) and `consentVersion` equal to the current `"v1"` (`CURRENT_CONSENT_VERSION` in `shared/destination-url.ts`; else 422 `CONSENT_REQUIRED` `consentVersion`). Consent is required on every save, and the first acceptance time per version is kept. Then comes the guarded UPDATE: 403 `SUSPENDED`, 409 `REVISION_CONFLICT` or 409 `INVALID_STATE`. Success is 200 `{revision,status}`, and the first save turns UNCLAIMED into ACTIVE. Login alone never activates.
 - **Destination policy** (`shared/destination-url.ts`, the same code in the Worker and the portal preview):
   - Absolute `https://` only, with no user info (even an empty `@`) and no explicit port (the default `:443` is dropped).
@@ -52,9 +52,18 @@ verify-pin, session, logout, GET `/api/cards/{id}` and change-pin are live in `w
 - **GET or HEAD `/t/{id}`** (`worker/routes/tap.ts`):
   - The ID is percent-decoded, trimmed and uppercased. Anything but exactly `/t/{id}` (a trailing slash, subresources) is the generic 404.
   - UNCLAIMED is a 302 to `/manage?cardId={id}&setup=1`. ACTIVE REDIRECT is a 302 to the stored URL after re-running the policy. A stored value that now fails, or differs from its canonical form, is the generic 404 and is logged as `tap_destination_refused` without the value.
-  - ACTIVE BIO and LOST are the generic 404 until slice 6. A D1 failure is a 503 page with `Retry-After: 30`.
-  - The query string is ignored. Responses carry the private headers (`no-store`, `no-referrer`, so the destination never learns the card URL) and no cookie.
+  - ACTIVE BIO and LOST pages followed in slice 6 (below). A D1 failure is a 503 page with `Retry-After: 30`.
+  - The query string is ignored, except that `lang=en` shows VagaLab's own labels in English on the pages rendered here. It never changes which page, text of the owner or destination is served. Responses carry the private headers (`no-store`, `no-referrer`, so the destination never learns the card URL) and no cookie.
 - **Open counter.** Only a successful GET redirect counts, in `waitUntil`, for the revision that was served: `incrementTapCount` changes nothing once an edit or wipe has moved the revision. HEAD, setup, 404 and 503 never count. It counts URL opens, not taps or people. NFC, QR and shared links are the same URL and cannot be told apart, and link previewers may count.
+
+### Implemented in slice 6
+
+- **SAVE with `mode: "BIO"`** takes exactly `{revision, action, mode, bio, consentAccepted, consentVersion}`. `bio` is `{displayName, role?, bio?, links}` and each link is `{label, url}`; any other structure is 400 `INVALID_REQUEST`. An invalid value is 422 `INVALID_FIELD` with a path such as `bio.displayName` or `bio.links.0.url`. The rules live in `shared/bio.ts`, which the portal also uses. Omit an optional field instead of sending it empty. Text with control, bidirectional or invisible characters is refused, line breaks included; the zero-width joiner is allowed because emoji need it. Links use the destination policy above.
+- **VietQR is closed.** `bio.vietQr` is 422 `INVALID_FIELD` `bio.vietQr`, and `bankConsentAccepted` is an unknown key (400). `/t/{id}/vietqr.png` is the generic 404, and stored bank details, if any existed, are never rendered. The contract further down describes the planned behaviour.
+- **LOST_ON** takes `{revision, action, lostPhone, publishPhone: true}` and optionally `lostNote`. `shared/phone.ts` normalises the phone: `+…`, `00…` and Vietnamese numbers starting with 0, with spaces, dots, hyphens and parentheses allowed. Vietnamese numbers need 9 or 10 digits after +84, so short service numbers are refused. A missing confirmation is 422 `CONSENT_REQUIRED` `publishPhone`. **LOST_OFF** takes exactly `{revision, action}`.
+- A Lost action from UNCLAIMED, LOST_OFF from ACTIVE and SAVE during LOST are 409 `INVALID_STATE`. A suspended card gets 403 for all of them.
+- **`/t/{id}`** serves the Bio or Lost page with 200 under the strict Worker CSP: no scripts, no forms, no third-party resources. Bio links are checked against the destination policy on every request. A link that no longer passes is left out of the page and the vCard, and `tap_link_refused` is logged without the value. The Lost page reads only the phone and note. A stored phone that is not E.164 is the generic 404 (`tap_phone_refused`).
+- **`/t/{id}/contact.vcf?v={revision}`** needs exactly one `v` equal to the current revision of an ACTIVE BIO card. Any edit, mode change, Lost or wipe makes an older link a 404. Downloads never count as opens.
 
 Owner DTO example after activation, with Unix times in seconds. Return nulls for fields without values. The suspended flag remains visible. The underlying destination remains visible to its owner during LOST.
 

@@ -2,6 +2,7 @@
  * Public, build-time configuration. Values are inlined by Next at build; rebuild after changes.
  * Never put secrets here. Unverified or malformed channels are hidden rather than shown as placeholders.
  */
+import type { Locale } from "./i18n";
 
 const CHANNEL_HOSTS = {
   zalo: ["zalo.me"],
@@ -88,16 +89,50 @@ export const PRICING: PublicConfig["pricing"] = {
   ],
 };
 
+/** English wording for the same tiers. Prices, ids and emphasis always come from PRICING. */
+const PRICING_EN: { status: string; note: string; tiers: Record<PriceTier["id"], Pick<PriceTier, "unit" | "availability" | "features" | "footnote">> } = {
+  status: "Target prices · not on sale yet",
+  note: "Target prices still have to be validated. Pro is optional; when Pro ends, the Basic features keep working. The acrylic protection set is an optional accessory, price to be announced.",
+  tiers: {
+    basic: {
+      unit: "One-time payment, card included",
+      availability: "2027",
+      features: ["NFC + LED, backup QR code", "Free link changes", "Basic Bio & vCard", "VietQR", "Lost mode", "Card management"],
+    },
+    pro: {
+      unit: "VND per year, card not included",
+      availability: "2027",
+      features: ["Everything in Basic", "Premium profile", "Smart Rules", "Statistics dashboard", "Advanced Lead Capture", "CSV export"],
+    },
+    business: {
+      unit: "VND per card per year, card not included",
+      availability: "Future",
+      features: ["Company branding", "Admin dashboard", "Team management", "Bulk updates", "Data export & CRM"],
+      footnote: "Not part of the 2027 plan.",
+    },
+  },
+};
+
+const PRICING_BY_LOCALE: Record<Locale, PublicConfig["pricing"]> = {
+  vi: PRICING,
+  en: { status: PRICING_EN.status, note: PRICING_EN.note, tiers: PRICING.tiers.map((tier) => ({ ...tier, ...PRICING_EN.tiers[tier.id] })) },
+};
+
+export function pricingFor(locale: Locale): PublicConfig["pricing"] {
+  return PRICING_BY_LOCALE[locale];
+}
+
 export type InquiryProduct = {
   /** Short code used in copied inquiry messages. Proposed for the Rev 1.0 card; rename freely. */
   sku: string;
   name: string;
   note: string;
+  noteEn: string;
 };
 
 /** Products a visitor can ask about. One today; the composer shows a choice once there are several. */
 export const INQUIRY_PRODUCTS: readonly [InquiryProduct, ...InquiryProduct[]] = [
-  { sku: "VL-SC1", name: "Signature NFC Card", note: "Gói Basic · gồm thẻ" },
+  { sku: "VL-SC1", name: "Signature NFC Card", note: "Gói Basic · gồm thẻ", noteEn: "Basic plan · card included" },
 ];
 
 /**
@@ -111,11 +146,12 @@ export type CampaignCode = (typeof CAMPAIGN_CODES)[number];
 /** Retail inquiry quantity. Larger orders belong on the B2B page. */
 export const INQUIRY_LIMITS = { minQuantity: 1, maxQuantity: 20 } as const;
 
-const vnd = new Intl.NumberFormat("vi-VN");
+const NUMBER: Record<Locale, Intl.NumberFormat> = { vi: new Intl.NumberFormat("vi-VN"), en: new Intl.NumberFormat("en-US") };
 
-/** "149.000đ", or "99.000–149.000đ" for a range. */
-export function formatPrice(price: PriceTier["price"]): string {
-  return typeof price === "number" ? `${vnd.format(price)}đ` : `${vnd.format(price.min)}–${vnd.format(price.max)}đ`;
+/** "149.000đ" or "99.000–149.000đ" for a range; with English separators "149,000đ". */
+export function formatPrice(price: PriceTier["price"], locale: Locale = "vi"): string {
+  const format = (value: number) => NUMBER[locale].format(value);
+  return typeof price === "number" ? `${format(price)}đ` : `${format(price.min)}–${format(price.max)}đ`;
 }
 
 export const publicConfig: PublicConfig = {

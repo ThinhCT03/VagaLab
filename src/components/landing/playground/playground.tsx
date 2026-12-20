@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useReducer, useRef, type ReactNode } from "react";
+import { useLocale, useT } from "@/components/i18n/locale-provider";
 import { DEMO_TAP_URL } from "../hero-interaction";
-import { DEMO_BANK, DEMO_BIO, DEMO_LINKS, DEMO_LOST, destinationById, featureById, FEATURES, type FeatureId } from "./demo-data";
+import { DEMO_BANK, DEMO_BIO, DEMO_LINKS, DEMO_LOST, demoProfile, destinationById, featuresFor, type FeatureId } from "./demo-data";
 import { FeatureControls, NOTICE_TEXT } from "./feature-controls";
 import { FeatureNav } from "./feature-nav";
 import { PhoneFrame, PhoneToast } from "./phone-frame";
@@ -15,7 +16,6 @@ import { VietQrScreen } from "./screens/vietqr-screen";
 const CARD_HOST = DEMO_TAP_URL.slice(0, DEMO_TAP_URL.indexOf("/"));
 const CARD_PATH = DEMO_TAP_URL.slice(DEMO_TAP_URL.indexOf("/"));
 const LINK_CODES = { portfolio: "PF", linkedin: "IN", github: "GH", zalo: "ZL" } as const;
-const PROFILE_LINKS = DEMO_LINKS.map((link) => ({ label: link.label, hint: link.hint, code: LINK_CODES[link.kind] }));
 
 const PANEL_ID = "playground-panel";
 const tabId = (id: FeatureId) => `playground-tab-${id}`;
@@ -38,7 +38,13 @@ function ScreenLayer({ name, active, children }: { name: string; active: boolean
  * no network, no clipboard, no navigation. Reloading the page restores the demo.
  */
 export function Playground() {
-  const [state, dispatch] = useReducer(playgroundReducer, initialPlaygroundState);
+  const t = useT();
+  const locale = useLocale();
+  const features = featuresFor(locale);
+  const [state, dispatch] = useReducer(playgroundReducer, locale, (initial) => ({
+    ...initialPlaygroundState,
+    profile: demoProfile(initial),
+  }));
   const phoneRef = useRef<HTMLElement>(null);
   const { phase, cycle } = state.redirect;
 
@@ -65,11 +71,11 @@ export function Playground() {
     if (phone.getBoundingClientRect().bottom < window.innerHeight * 0.35) {
       phone.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
     }
-  }, []);
+  }, [dispatch]);
 
-  const tap = useCallback(() => dispatch({ type: "tap", reducedMotion: prefersReducedMotion() }), []);
+  const tap = useCallback(() => dispatch({ type: "tap", reducedMotion: prefersReducedMotion() }), [dispatch]);
 
-  const feature = featureById(state.feature);
+  const feature = features.find((item) => item.id === state.feature) ?? features[0]!;
   const saved = destinationById(state.destination);
   const target = destinationById(state.redirect.target);
 
@@ -79,13 +85,13 @@ export function Playground() {
       cardPath={CARD_PATH}
       displayName={state.profile.displayName}
       role={state.profile.role}
-      bio={DEMO_BIO}
+      bio={DEMO_BIO[locale]}
       initials={initialsOf(state.profile.displayName)}
-      links={PROFILE_LINKS}
+      links={DEMO_LINKS.map((link) => ({ label: link.label, hint: t(link.hint, link.hintEn), code: LINK_CODES[link.kind] }))}
     />
   );
 
-  const toast = state.notice ? NOTICE_TEXT[state.notice.kind].phone : null;
+  const toast = state.notice ? NOTICE_TEXT[locale][state.notice.kind].phone : null;
 
   return (
     <div
@@ -95,7 +101,7 @@ export function Playground() {
       <div className="contents lg:col-span-6 lg:block">
         {/* Sticky below the navbar on small screens, so switching never needs scrolling back up. */}
         <div className="sticky top-[var(--nav-height)] z-20 order-1 -mx-5 bg-bg-primary px-5 py-2 md:col-span-2 md:-mx-8 md:px-8 lg:static lg:mx-0 lg:p-0">
-          <FeatureNav features={FEATURES} active={state.feature} onSelect={select} tabId={tabId} panelId={PANEL_ID} />
+          <FeatureNav features={features} active={state.feature} onSelect={select} tabId={tabId} panelId={PANEL_ID} />
         </div>
         <div role="tabpanel" id={PANEL_ID} aria-labelledby={tabId(state.feature)} className="order-3 md:col-start-1 md:row-start-2 md:self-center lg:mt-12 lg:min-h-[560px] lg:self-auto">
           <FeatureControls feature={feature} state={state} dispatch={dispatch} onTap={tap} cardUrl={DEMO_TAP_URL} />
@@ -106,7 +112,7 @@ export function Playground() {
         ref={phoneRef}
         className="order-2 scroll-mt-[calc(var(--nav-height)+88px)] md:col-start-2 md:row-start-2 lg:sticky lg:top-[calc(var(--nav-height)+32px)] lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:self-start"
         data-testid="playground-phone"
-        aria-label={`Xem trước trên điện thoại: ${feature.label} (mô phỏng)`}
+        aria-label={t(`Xem trước trên điện thoại: ${feature.label} (mô phỏng)`, `Phone preview: ${feature.label} (simulation)`)}
       >
         <div className="phone-fit">
           <PhoneFrame>
@@ -127,9 +133,9 @@ export function Playground() {
               <VietQrScreen
                 cardHost={CARD_HOST}
                 cardPath={CARD_PATH}
-                recipient={state.profile.displayName.trim() || "Chủ thẻ"}
-                bankName={DEMO_BANK.bankName}
-                bankCode={DEMO_BANK.bankCode}
+                recipient={state.profile.displayName.trim() || t("Chủ thẻ", "Card owner")}
+                bankName={DEMO_BANK.bankName[locale]}
+                bankCode={DEMO_BANK.bankCode[locale]}
                 accountHolder={DEMO_BANK.accountHolder}
                 accountMasked={DEMO_BANK.accountMasked}
               />
@@ -138,13 +144,13 @@ export function Playground() {
               {profile}
             </ScreenLayer>
             <ScreenLayer name="lost" active={state.feature === "lost" && state.lost}>
-              <LostScreen cardHost={CARD_HOST} cardPath={CARD_PATH} note={DEMO_LOST.note} phoneMasked={DEMO_LOST.phoneMasked} />
+              <LostScreen cardHost={CARD_HOST} cardPath={CARD_PATH} note={DEMO_LOST.note[locale]} phoneMasked={DEMO_LOST.phoneMasked} />
             </ScreenLayer>
             <PhoneToast text={toast} tone={state.notice?.kind === "call" ? "danger" : "neutral"} />
           </PhoneFrame>
         </div>
         <figcaption className="mono-label mt-5 text-center text-[10px] text-text-secondary">
-          Mô phỏng · dữ liệu hư cấu · không lưu lại
+          {t("Mô phỏng · dữ liệu hư cấu · không lưu lại", "Simulation · fictional data · nothing is saved")}
         </figcaption>
       </figure>
     </div>

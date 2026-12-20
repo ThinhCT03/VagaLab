@@ -18,7 +18,7 @@ test.describe("static routes from Workers Static Assets", () => {
       expect(response?.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
       expect(response?.headers()["x-content-type-options"]).toBe("nosniff");
       await expect(page.getByRole("heading", { level: 1, name: route.heading })).toBeVisible();
-      if (route.path !== "/") await expect(page.getByTestId("route-label")).toContainText(route.path);
+      if (route.path !== "/" && route.path !== "/manage") await expect(page.getByTestId("route-label")).toContainText(route.path);
       await expectNoHorizontalOverflow(page);
 
       const reload = await page.reload();
@@ -95,9 +95,11 @@ test.describe("Worker routes on the same origin", () => {
     expect(headers["cache-control"]).toBe("private, no-store");
     expect(headers["content-security-policy"]).toContain("default-src 'none'");
     await expect(page.getByRole("heading", { level: 1, name: "Không tìm thấy trang" })).toBeVisible();
-    // Inline stylesheet applies through its CSP hash: background is --bg-primary.
-    const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(background).toBe("rgb(11, 12, 14)");
+    // Inline stylesheet applies through its CSP hash: background is --bg-primary, by device setting.
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(11, 12, 14)");
+    await page.emulateMedia({ colorScheme: "light" });
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(250, 249, 246)");
     await expectNoHorizontalOverflow(page);
     expect(errors).toEqual([]);
   });

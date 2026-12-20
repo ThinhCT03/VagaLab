@@ -53,6 +53,14 @@ export function methodNotAllowedJson(request: Request, allow: readonly string[])
   return response;
 }
 
+/** A file download: private, never cached, never sniffed or rendered inline. */
+export function attachmentResponse(request: Request, body: string, contentType: string, filename: string): Response {
+  return new Response(bodyFor(request, body), {
+    status: 200,
+    headers: withPrivateHeaders({ "Content-Type": contentType, "Content-Disposition": `attachment; filename="${filename}"` }),
+  });
+}
+
 export function htmlResponse(request: Request, body: string, status: number, extra: Record<string, string> = {}): Response {
   return new Response(bodyFor(request, body), {
     status,

@@ -2,6 +2,7 @@
 
 import { RotateCcw } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useT } from "@/components/i18n/locale-provider";
 import { Button } from "@/components/ui/button";
 import { ART, PRESENTATION, toSvgMatrix } from "@/components/landing/pcb-card/geometry";
 import { SILKSCREEN } from "@/components/landing/pcb-card/pcb-card-common";
@@ -15,6 +16,7 @@ const MATRIX = toSvgMatrix(PRESENTATION);
  * stays in React state only: nothing is stored, sent or added to the inquiry message.
  */
 export function BrandPreview({ art }: { art: ReactNode }) {
+  const t = useT();
   const inputId = useId();
   const hintId = useId();
   const [raw, setRaw] = useState<string>(BRAND_PREVIEW.example);
@@ -27,14 +29,14 @@ export function BrandPreview({ art }: { art: ReactNode }) {
         <div className="pointer-events-none absolute inset-0">{art}</div>
         <BrandOverlay display={display} />
         <p className="mono-label absolute top-[14%] right-[4%] border border-border-subtle bg-bg-primary/80 px-2 py-1 text-[10px] text-text-secondary">
-          Minh họa
+          {t("Minh họa", "Illustration")}
         </p>
       </div>
 
       <div className="mx-auto mt-2 max-w-[640px] border-t border-border-subtle pt-5">
         <div className="flex items-baseline justify-between gap-4">
           <label htmlFor={inputId} className="text-[14px] font-medium text-text-primary">
-            Tên thương hiệu
+            {t("Tên thương hiệu", "Brand name")}
           </label>
           <span className="mono-label text-text-secondary" aria-hidden="true">
             {length}/{BRAND_PREVIEW.maxGraphemes}
@@ -59,16 +61,18 @@ export function BrandPreview({ art }: { art: ReactNode }) {
             onClick={() => setRaw(BRAND_PREVIEW.example)}
             disabled={raw === BRAND_PREVIEW.example}
             data-testid="brand-reset"
-            aria-label="Đặt lại tên ví dụ"
+            aria-label={t("Đặt lại tên ví dụ", "Reset to the example name")}
           >
             <RotateCcw aria-hidden="true" />
-            <span className="max-sm:hidden">Đặt lại</span>
+            <span className="max-sm:hidden">{t("Đặt lại", "Reset")}</span>
           </Button>
         </div>
         <p id={hintId} className="mt-3 text-[13px] leading-[1.55] text-text-secondary">
-          Tối đa {BRAND_PREVIEW.maxGraphemes} ký tự, chỉ hiển thị trên trang này và không được gửi đi. Hình là minh họa ý
-          tưởng; thiết kế sản xuất cần được duyệt kỹ thuật trước khi làm mẫu.
-          {display.isExample && raw.trim() === "" ? " Đang hiện tên ví dụ." : ""}
+          {t(
+            `Tối đa ${BRAND_PREVIEW.maxGraphemes} ký tự, chỉ hiển thị trên trang này và không được gửi đi. Hình là minh họa ý tưởng; thiết kế sản xuất cần được duyệt kỹ thuật trước khi làm mẫu.`,
+            `Up to ${BRAND_PREVIEW.maxGraphemes} characters, shown on this page only and never sent. The picture illustrates the idea; a production design needs engineering approval before samples are made.`,
+          )}
+          {display.isExample && raw.trim() === "" ? t(" Đang hiện tên ví dụ.", " Showing the example name.") : ""}
         </p>
       </div>
     </div>

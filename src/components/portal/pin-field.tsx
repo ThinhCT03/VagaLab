@@ -3,7 +3,7 @@
 import { Eye, EyeOff } from "lucide-react";
 import { type Ref, useId, useState } from "react";
 import { cn } from "@/lib/utils";
-import { COPY } from "./messages";
+import { useMessages } from "./use-messages";
 
 type PinFieldProps = {
   label: string;
@@ -29,6 +29,7 @@ export function sanitizePin(raw: string): string {
  * of the form using it.
  */
 export function PinField({ label, value, onChange, error, hint, autoComplete, name, disabled, inputRef }: PinFieldProps) {
+  const { COPY } = useMessages();
   const id = useId();
   const [visible, setVisible] = useState(false);
   const describedBy = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(" ") || undefined;
@@ -82,7 +83,7 @@ export function PinField({ label, value, onChange, error, hint, autoComplete, na
         </button>
       </div>
       {error ? (
-        <p id={`${id}-error`} className="mt-2 text-[14px] text-led-red">
+        <p id={`${id}-error`} className="mt-2 text-[14px] text-text-danger">
           {error}
         </p>
       ) : null}

@@ -6,10 +6,10 @@ import { isValidPinFormat } from "@shared/pin";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { COPY, failureText, rateLimitText } from "./messages";
 import { PinField } from "./pin-field";
 import { verifyPin } from "./portal-api";
 import { useCooldown } from "./use-cooldown";
+import { useMessages } from "./use-messages";
 
 type LoginFormProps = {
   /** Read once on mount; the portal remounts the form (key) to pre-fill another ID. */
@@ -28,6 +28,7 @@ function tidyCardId(raw: string): string {
  * cleared after every attempt.
  */
 export function LoginForm({ initialCardId, onSignedIn }: LoginFormProps) {
+  const { COPY, failureText, rateLimitText } = useMessages();
   const ids = useId();
   const [cardId, setCardId] = useState(initialCardId);
   const [pin, setPin] = useState("");
@@ -132,7 +133,7 @@ export function LoginForm({ initialCardId, onSignedIn }: LoginFormProps) {
           )}
         />
         {errors.cardId ? (
-          <p id={`${ids}-card-error`} className="mt-2 text-[14px] text-led-red">
+          <p id={`${ids}-card-error`} className="mt-2 text-[14px] text-text-danger">
             {errors.cardId}
           </p>
         ) : null}

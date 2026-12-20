@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { type Locale, translator } from "@/lib/i18n";
 import type { InquiryView } from "@/lib/inquiry";
 import { cn } from "@/lib/utils";
 import { ChannelLinks } from "./channel-links";
@@ -9,20 +10,25 @@ type InquiryPanelProps = {
   composer: ReactNode;
   /** What the visitor chooses first, e.g. “Chọn sản phẩm và số lượng”. */
   firstStep: string;
+  locale: Locale;
 };
 
 /**
  * Renders the inquiry experience for the resolved state. Channel buttons exist only for
  * verified channels; the closed state has no button, form field or signup of any kind.
  */
-export function InquiryPanel({ view, composer, firstStep }: InquiryPanelProps) {
+export function InquiryPanel({ view, composer, firstStep, locale }: InquiryPanelProps) {
+  const t = translator(locale);
   const open = view.state !== "closed";
   const steps = [
     firstStep,
-    "Sao chép lời nhắn",
+    t("Sao chép lời nhắn", "Copy the message"),
     open
-      ? `Mở ${view.channels.map((c) => c.label).join(" hoặc ")} và tự gửi`
-      : "Gửi ở nơi bạn biết đến VagaLab",
+      ? t(
+          `Mở ${view.channels.map((c) => c.label).join(" hoặc ")} và tự gửi`,
+          `Open ${view.channels.map((c) => c.label).join(" or ")} and send it yourself`,
+        )
+      : t("Gửi ở nơi bạn biết đến VagaLab", "Send it where you found VagaLab"),
   ];
 
   return (
@@ -46,7 +52,7 @@ export function InquiryPanel({ view, composer, firstStep }: InquiryPanelProps) {
           ))}
         </ol>
 
-        <ChannelLinks channels={view.channels} className="mt-8" />
+        <ChannelLinks channels={view.channels} locale={locale} className="mt-8" />
       </div>
 
       {composer}

@@ -15,6 +15,11 @@
   --text-primary: #f3f4f6;
   --text-secondary: #9ca3af;
   --text-mono: #d1d5db;
+  --text-danger: #f87171;
+  /* Solid gold surfaces keep the ENIG colour and dark text in both themes. */
+  --gold-fill: #d4af37;
+  --gold-fill-hover: #e5c158;
+  --on-gold: #0b0c0e;
 
   /* shadcn/ui semantic aliases mapped to the tokens above, so added primitives stay on-brand. */
   --background: var(--bg-primary);
@@ -48,6 +53,44 @@
   }
 }
 
+/* Light theme: warm paper and a darker gold that stays readable as text. */
+:root[data-theme="light"] {
+  --bg-primary: #faf9f6;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #f1efe8;
+  --border-subtle: #dddad0;
+  --accent-gold: #7d5e0a;
+  --accent-gold-hover: #5f4706;
+  --accent-gold-muted: rgba(200, 158, 38, 0.14);
+  --led-green: #15803d;
+  --led-red: #b91c1c;
+  --text-primary: #16181d;
+  --text-secondary: #555a64;
+  --text-mono: #3a3f49;
+  --text-danger: #b91c1c;
+  --gold-fill-hover: #c8a02a;
+}
+
+/* The product itself is matte black in both themes: card art, the phone and schematic plates. */
+:root[data-theme="light"] .theme-dark {
+  --bg-primary: #0b0c0e;
+  --bg-surface: #14161a;
+  --bg-surface-hover: #1c1f26;
+  --border-subtle: #262930;
+  --accent-gold: #d4af37;
+  --accent-gold-hover: #e5c158;
+  --accent-gold-muted: rgba(212, 175, 55, 0.14);
+  --led-green: #22c55e;
+  --led-red: #ef4444;
+  --text-primary: #f3f4f6;
+  --text-secondary: #9ca3af;
+  --text-mono: #d1d5db;
+  --text-danger: #f87171;
+  --gold-fill-hover: #e5c158;
+  color: var(--text-secondary);
+  color-scheme: dark;
+}
+
 @theme inline {
   --color-bg-primary: var(--bg-primary);
   --color-bg-surface: var(--bg-surface);
@@ -62,6 +105,10 @@
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
   --color-text-mono: var(--text-mono);
+  --color-text-danger: var(--text-danger);
+  --color-gold-fill: var(--gold-fill);
+  --color-gold-fill-hover: var(--gold-fill-hover);
+  --color-on-gold: var(--on-gold);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -96,6 +143,10 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+html[data-theme="light"] {
+  color-scheme: light;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
@@ -118,8 +169,8 @@ body {
 }
 
 ::selection {
-  background: var(--accent-gold);
-  color: var(--bg-primary);
+  background: var(--gold-fill);
+  color: var(--on-gold);
 }
 
 :focus-visible {

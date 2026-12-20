@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build && node scripts/alias-export-segments.mjs",
+    "build": "next build && node scripts/alias-export-segments.mjs && node scripts/localize-export.mjs",
     "preview": "wrangler dev --port 8787",
     "preview:seed": "wrangler dev --port 8788 --persist-to .wrangler/dev-seed-state",
     "db:local": "wrangler d1 migrations apply DB --local",

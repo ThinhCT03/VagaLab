@@ -16,6 +16,7 @@ The card has a keyring hole, so it also hangs on a key or lanyard. An acrylic sa
 | `/docs` | Show where to hold a compatible unlocked phone, wait for the system prompt, open it, reposition or remove an obstructing case, try QR. Explain internet access, separated cards, first activation, changing PIN and safe handover. |
 | `/b2b` | Show a logo mockup marked “Minh họa”, ask for quantity, format, branding and date in a copyable inquiry. No invented MOQ, lead time, customer logo or team controls. |
 | `/privacy` | Explain public data, storage, optional bank details, session expiry, deletion, backup limits, order records, reporting and support. Insert verified operator details before launch. |
+| `/en`, `/en/docs`, `/en/b2b`, `/en/privacy`, `/en/manage` | The same pages in English. Vietnamese is the default; nothing switches language automatically. |
 | `/manage` | A static shell restores its session from the API. A query ID only pre-fills the ID input. Show which card is signed in. If IDs differ, offer logout before switching. Never silently edit the other card. |
 | `/t/{cardId}` | Worker resolves the same permanent HTTPS URL from NFC and QR. See [API](API.md) for response contracts. |
 
@@ -47,13 +48,17 @@ All other transitions fail. Reject destination edits during LOST. A separate adm
 
 The owner states above apply only to ISSUED cards. The operator lifecycle (PROVISIONED, QUARANTINED, ISSUED, RETIRED; see [DATABASE](DATABASE.md#operator-lifecycle-and-manufacturing-records)) is separate: a card that is not ISSUED resolves to the generic 404 and refuses login exactly like an unknown ID. Retirement is permanent: it wipes the card, makes every PIN fail, ends sessions and keeps the ID reserved forever, so a returned, defective or compromised card is replaced by a new card with a new ID and the owner copies their configuration across. Wipe (owner, card stays usable), suspension (operator, reversible) and retirement (operator, final) stay distinct actions.
 
-### Implementation status (slice 5, local and synthetic)
+### Implementation status (slices 5 and 6, local and synthetic)
 
-- Steps 2–4 and 6 work for **Redirect only**: sign-in, the public-link consent, the HTTPS destination with a live preview of the canonical URL and host, activation on the first save, edits, the open count, change PIN, logout and wipe. Bio, vCard, VietQR and Lost are labelled in the portal as in development, and the API refuses them (422) until slice 6. Mode switching (step 5) therefore does not exist yet.
+- Steps 2–6 work for **Redirect, Bio and Lost**, except VietQR, which stays closed (slice 6 in the [roadmap](ROADMAP.md)). Slice 5 covers sign-in, the public-link consent, the HTTPS destination with a live preview of the canonical URL and host, activation on the first save, edits, the open count, change PIN, logout and wipe. Slice 6 adds the Bio editor with a preview, the vCard, the mode switch and Lost mode.
 - Decisions made without explicit product guidance:
   - The consent box must be ticked on every save, not only the first. The text is a draft for legal review.
   - On a revision conflict the draft is kept on screen. Reloading is a deliberate button, and its text warns that the draft will be dropped.
   - Errors show only after the first save attempt; there is no on-blur validation.
+  - Switching between Redirect and Bio needs its own “replace” confirmation. Both drafts stay in memory until a save.
+  - Bio text and the Lost note are single paragraphs: the portal turns line breaks into spaces, and the API refuses them.
+  - The public Bio page says that the content comes from the card owner and is not verified by VagaLab. There is no report link until the report channel exists (slice 7).
+  - Turning Lost on drops an unsaved content draft; the form says so.
   - `/t/{id}` accepts a lowercase ID; `/t/{id}/` and other subpaths are the generic 404.
   - A stored destination that no longer passes the policy is the generic 404 rather than a redirect.
 - Verified only in a local browser against synthetic cards. Real NFC tags, the LED, QR scans on phones and in-app browsers are still untested.

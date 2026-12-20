@@ -2,11 +2,12 @@
 
 import { isValidPinFormat } from "@shared/pin";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { useT } from "@/components/i18n/locale-provider";
 import { Button } from "@/components/ui/button";
-import { COPY, failureText, rateLimitText } from "./messages";
 import { PinField } from "./pin-field";
 import { type ApiFailure, wipeCard } from "./portal-api";
 import { useCooldown } from "./use-cooldown";
+import { useMessages } from "./use-messages";
 
 type WipeSectionProps = {
   cardId: string;
@@ -22,6 +23,8 @@ type WipeSectionProps = {
  * cancel. Needs the current PIN and an explicit checkbox. Says plainly what goes and what stays.
  */
 export function WipeSection({ cardId, revision, onWiped, onSessionFailure }: WipeSectionProps) {
+  const t = useT();
+  const { COPY, failureText, rateLimitText } = useMessages();
   const ids = useId();
   const [open, setOpen] = useState(false);
   const [pin, setPin] = useState("");
@@ -62,7 +65,7 @@ export function WipeSection({ cardId, revision, onWiped, onSessionFailure }: Wip
     if (pending || cooldown.active) return;
     const next: { pin?: string; confirm?: string } = {};
     if (!isValidPinFormat(pin)) next.pin = COPY.invalidPin;
-    if (!confirmed) next.confirm = "Hãy đánh dấu xác nhận trước khi xóa.";
+    if (!confirmed) next.confirm = t("Hãy đánh dấu xác nhận trước khi xóa.", "Tick the confirmation before erasing.");
     setErrors(next);
     setFormError(null);
     if (next.pin) return pinRef.current?.focus();
@@ -94,43 +97,50 @@ export function WipeSection({ cardId, revision, onWiped, onSessionFailure }: Wip
   }
 
   return (
-    <section aria-labelledby={`${ids}-title`} className="rounded-md border border-led-red/40 p-4 md:p-5" data-testid="wipe-section">
+    <section aria-labelledby={`${ids}-title`} className="rounded-[10px] border border-led-red/40 bg-bg-surface p-5 md:p-7" data-testid="wipe-section">
       <h2 id={`${ids}-title`} className="text-[20px] font-bold text-text-primary">
-        Xóa dữ liệu thẻ
+        {t("Xóa dữ liệu thẻ", "Erase card data")}
       </h2>
-      <p className="mt-2 text-[15px]">Dùng khi trao thẻ cho người khác hoặc muốn bắt đầu lại. Thao tác này không hoàn tác được.</p>
+      <p className="mt-2 text-[15px]">
+        {t(
+          "Dùng khi trao thẻ cho người khác hoặc muốn bắt đầu lại. Thao tác này không hoàn tác được.",
+          "For handing the card to someone else or starting again. This cannot be undone.",
+        )}
+      </p>
       {!open ? (
         <Button ref={openerRef} variant="secondary" className="mt-4 border-led-red/60 text-text-primary" onClick={() => setOpen(true)}>
-          Bắt đầu xóa dữ liệu…
+          {t("Bắt đầu xóa dữ liệu…", "Start erasing data…")}
         </Button>
       ) : (
         <div className="mt-5 space-y-5">
           <h3 ref={headingRef} tabIndex={-1} className="text-[17px] font-semibold text-text-primary outline-none">
-            Xác nhận xóa dữ liệu thẻ {cardId}
+            {t("Xác nhận xóa dữ liệu thẻ", "Confirm erasing the data of card")} {cardId}
           </h3>
           <div className="grid gap-4 text-[15px] md:grid-cols-2">
             <div>
-              <p className="font-semibold text-text-primary">Sẽ bị xóa</p>
+              <p className="font-semibold text-text-primary">{t("Sẽ bị xóa", "Erased")}</p>
               <ul className="mt-1 list-disc space-y-1 pl-5">
-                <li>Địa chỉ chuyển hướng và mọi nội dung công khai của thẻ</li>
-                <li>Thông tin báo mất, nếu có</li>
-                <li>Các lần đồng ý công khai đã ghi nhận</li>
-                <li>Bộ đếm lượt mở</li>
-                <li>Mọi phiên đăng nhập, kể cả phiên này</li>
+                <li>{t("Địa chỉ chuyển hướng hoặc trang Bio của thẻ", "The card's redirect address or Bio page")}</li>
+                <li>{t("Số điện thoại và lời nhắn báo mất, nếu có", "The lost-mode phone number and note, if any")}</li>
+                <li>{t("Các lần đồng ý công khai đã ghi nhận", "The recorded consents to publish")}</li>
+                <li>{t("Bộ đếm lượt mở", "The open counter")}</li>
+                <li>{t("Mọi phiên đăng nhập, kể cả phiên này", "Every session, including this one")}</li>
               </ul>
             </div>
             <div>
-              <p className="font-semibold text-text-primary">Vẫn giữ nguyên</p>
+              <p className="font-semibold text-text-primary">{t("Vẫn giữ nguyên", "Kept")}</p>
               <ul className="mt-1 list-disc space-y-1 pl-5">
-                <li>ID thẻ và đường dẫn thẻ (sẽ mở trang thiết lập)</li>
-                <li>PIN hiện tại</li>
-                <li>Trạng thái tạm khóa, nếu thẻ đang bị khóa</li>
+                <li>{t("ID thẻ và đường dẫn thẻ (sẽ mở trang thiết lập)", "The card ID and link (it will open the setup page)")}</li>
+                <li>{t("PIN hiện tại", "The current PIN")}</li>
+                <li>{t("Trạng thái tạm khóa, nếu thẻ đang bị khóa", "A suspension, if the card is suspended")}</li>
               </ul>
             </div>
           </div>
           <p className="text-[14px]">
-            VagaLab không thể thu hồi những gì người khác đã mở, lưu, chụp màn hình hoặc sao chép trước khi xóa, cũng như dữ liệu trong
-            các bản sao lưu.
+            {t(
+              "VagaLab không thể thu hồi những gì người khác đã mở, lưu, chụp màn hình hoặc sao chép trước khi xóa, cũng như dữ liệu trong các bản sao lưu.",
+              "VagaLab cannot take back what others opened, saved, captured or copied before the erasure, or data held in backups.",
+            )}
           </p>
           <form onSubmit={submit} noValidate className="space-y-5">
             {formError !== null ? (
@@ -139,7 +149,7 @@ export function WipeSection({ cardId, revision, onWiped, onSessionFailure }: Wip
               </p>
             ) : null}
             <PinField
-              label="PIN hiện tại để xác nhận"
+              label={t("PIN hiện tại để xác nhận", "Current PIN to confirm")}
               name="wipePin"
               autoComplete="current-password"
               value={pin}
@@ -162,21 +172,24 @@ export function WipeSection({ cardId, revision, onWiped, onSessionFailure }: Wip
                   className="mt-1 size-5 shrink-0 accent-[var(--led-red)]"
                 />
                 <label htmlFor={`${ids}-confirm`} className="text-[15px] text-text-primary">
-                  Tôi hiểu dữ liệu trên sẽ bị xóa vĩnh viễn và thẻ trở về trạng thái chưa kích hoạt.
+                  {t(
+                    "Tôi hiểu dữ liệu trên sẽ bị xóa vĩnh viễn và thẻ trở về trạng thái chưa kích hoạt.",
+                    "I understand that the data above is erased for good and the card returns to its unactivated state.",
+                  )}
                 </label>
               </div>
               {errors.confirm ? (
-                <p id={`${ids}-confirm-error`} className="mt-2 text-[14px] text-led-red">
+                <p id={`${ids}-confirm-error`} className="mt-2 text-[14px] text-text-danger">
                   {errors.confirm}
                 </p>
               ) : null}
             </div>
             <div className="flex flex-wrap gap-3">
               <Button type="submit" className="bg-[#b91c1c] text-white hover:bg-[#991b1b]" disabled={pending || cooldown.active}>
-                {pending ? "Đang xóa…" : "Xóa dữ liệu thẻ"}
+                {pending ? t("Đang xóa…", "Erasing…") : t("Xóa dữ liệu thẻ", "Erase card data")}
               </Button>
               <Button variant="ghost" onClick={close} disabled={pending}>
-                Hủy
+                {t("Hủy", "Cancel")}
               </Button>
             </div>
           </form>

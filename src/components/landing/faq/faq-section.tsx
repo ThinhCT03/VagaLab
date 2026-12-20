@@ -1,29 +1,36 @@
-import { FAQ_GROUPS } from "@/content/faq";
+import type { FaqGroup } from "@/content/faq";
+import { faqGroups } from "@/content/localized";
+import { type Locale, translator } from "@/lib/i18n";
 import { SECTION_IDS } from "@/lib/navigation";
 import { Section } from "@/components/ui/section";
 
-/** Running Q01–Q10 numbers across groups, computed once at module load. */
-const NUMBERED = FAQ_GROUPS.map((group, g) => {
-  const offset = FAQ_GROUPS.slice(0, g).reduce((sum, previous) => sum + previous.items.length, 0);
-  return {
-    ...group,
-    items: group.items.map((item, i) => ({ ...item, number: `Q${String(offset + i + 1).padStart(2, "0")}` })),
-  };
-});
+/** Running Q01–Q10 numbers across groups. */
+const numbered = (groups: readonly FaqGroup[]) =>
+  groups.map((group, g) => {
+    const offset = groups.slice(0, g).reduce((sum, previous) => sum + previous.items.length, 0);
+    return {
+      ...group,
+      items: group.items.map((item, i) => ({ ...item, number: `Q${String(offset + i + 1).padStart(2, "0")}` })),
+    };
+  });
 
 /**
  * Static FAQ built on native <details>/<summary>: keyboard and screen-reader support come from
  * the platform and it works without JavaScript. Open/close animates through ::details-content
  * where the browser supports it (globals.css) and is instant elsewhere.
  */
-export function FaqSection() {
+export function FaqSection({ locale }: { locale: Locale }) {
+  const t = translator(locale);
   return (
-    <Section id={SECTION_IDS.faq} index="04" label="Hỏi đáp" title="Bạn hỏi, VagaLab trả lời.">
+    <Section id={SECTION_IDS.faq} index="04" label={t("Hỏi đáp", "FAQ")} title={t("Bạn hỏi, VagaLab trả lời.", "You ask, VagaLab answers.")}>
       <p className="mt-6 max-w-2xl text-[17px]">
-        Câu trả lời dựa trên những gì đã xác định cho mẫu thử. Những gì cần đo trên mẫu thật được ghi rõ là chưa công bố.
+        {t(
+          "Câu trả lời dựa trên những gì đã xác định cho mẫu thử. Những gì cần đo trên mẫu thật được ghi rõ là chưa công bố.",
+          "The answers are based on what is settled for the prototype. Anything that has to be measured on real samples is marked as not published yet.",
+        )}
       </p>
       <div className="mt-10 border-t border-border-subtle md:mt-12">
-        {NUMBERED.map((group) => (
+        {numbered(faqGroups(locale)).map((group) => (
           <div
             key={group.id}
             data-faq-group={group.id}

@@ -3,10 +3,10 @@
 import { isValidPinFormat } from "@shared/pin";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { COPY, failureText, rateLimitText } from "./messages";
 import { PinField } from "./pin-field";
 import { type ApiFailure, changePin } from "./portal-api";
 import { useCooldown } from "./use-cooldown";
+import { useMessages } from "./use-messages";
 
 type Fields = { currentPin: string; newPin: string; confirmPin: string };
 type FieldErrors = Partial<Record<keyof Fields, string>>;
@@ -24,6 +24,7 @@ const EMPTY: Fields = { currentPin: "", newPin: "", confirmPin: "" };
 
 /** Current PIN plus the new PIN twice. Checks shape and equality before sending; the Worker decides. */
 export function ChangePinForm({ cardId, revision, onChanged, onSessionFailure }: ChangePinFormProps) {
+  const { COPY, failureText, rateLimitText } = useMessages();
   const ids = useId();
   const [fields, setFields] = useState<Fields>(EMPTY);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -44,7 +45,6 @@ export function ChangePinForm({ cardId, revision, onChanged, onSessionFailure }:
   useEffect(() => {
     if (formError !== null) errorRef.current?.focus();
   }, [formError]);
-
 
   const set = (key: keyof Fields) => (value: string) => setFields((current) => ({ ...current, [key]: value }));
 
@@ -100,7 +100,7 @@ export function ChangePinForm({ cardId, revision, onChanged, onSessionFailure }:
   }
 
   return (
-    <section aria-labelledby={`${ids}-title`} className="border-t border-border-subtle pt-8">
+    <section aria-labelledby={`${ids}-title`} className="rounded-[10px] border border-border-subtle bg-bg-surface p-5 md:p-7 lg:col-start-2 lg:row-span-2 lg:row-start-1">
       <h2 id={`${ids}-title`} className="text-[20px] font-bold text-text-primary">
         {COPY.changePinTitle}
       </h2>

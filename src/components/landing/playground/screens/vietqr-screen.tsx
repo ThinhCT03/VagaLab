@@ -1,4 +1,5 @@
 import { Copy } from "lucide-react";
+import { useT } from "@/components/i18n/locale-provider";
 import { decorativeQrCells } from "../../pcb-card/decorative-qr";
 import { BrowserBar } from "../phone-frame";
 
@@ -20,15 +21,16 @@ const CELLS = decorativeQrCells({ modules: MODULES, seed: 0x51a7, plate: { start
  * a centre plate reading “Mô phỏng”, so it cannot be scanned into a payment.
  */
 export function VietQrScreen({ cardHost, cardPath, recipient, bankName, bankCode, accountHolder, accountMasked }: VietQrScreenProps) {
+  const t = useT();
   return (
     <div className="flex h-full flex-col">
       <BrowserBar host={cardHost} path={cardPath} />
       <div className="flex min-h-0 flex-1 flex-col px-5 pt-3">
-        <p className="mono-label text-center text-[9.5px] text-text-secondary">Chuyển khoản cho</p>
+        <p className="mono-label text-center text-[9.5px] text-text-secondary">{t("Chuyển khoản cho", "Transfer to")}</p>
         <p className="mt-1 truncate text-center text-[16px] font-bold text-text-primary">{recipient}</p>
 
         <div className="mx-auto mt-3.5 w-[66%] rounded-[14px] bg-[#f4f2ec] p-2.5 shadow-[0_14px_30px_-16px_rgba(0,0,0,0.9)]">
-          <DecorativeQr />
+          <DecorativeQr plate={t(["MÔ", "PHỎNG"], ["DEMO", "ONLY"])} />
           <p className="mt-1.5 flex items-center justify-between px-0.5 font-mono text-[8.5px] font-semibold tracking-[0.06em] text-[#3b3d42]">
             <span>VIETQR</span>
             <span>{bankCode}</span>
@@ -36,10 +38,10 @@ export function VietQrScreen({ cardHost, cardPath, recipient, bankName, bankCode
         </div>
 
         <dl className="mt-4 border-t border-white/[0.06] text-[12px]">
-          <Row label="Ngân hàng" value={bankName} />
-          <Row label="Chủ tài khoản" value={accountHolder} />
+          <Row label={t("Ngân hàng", "Bank")} value={bankName} />
+          <Row label={t("Chủ tài khoản", "Account holder")} value={accountHolder} />
           <div className="flex h-[40px] items-center justify-between gap-3 border-b border-white/[0.06]">
-            <dt className="text-text-secondary">Số tài khoản</dt>
+            <dt className="text-text-secondary">{t("Số tài khoản", "Account number")}</dt>
             <dd className="flex items-center gap-2 font-mono text-[12px] text-text-primary">
               {accountMasked}
               <Copy aria-hidden="true" className="size-3.5 text-accent-gold" />
@@ -47,7 +49,7 @@ export function VietQrScreen({ cardHost, cardPath, recipient, bankName, bankCode
           </div>
         </dl>
         <p className="mt-3 text-[10.5px] leading-snug text-text-secondary">
-          Kiểm tra đúng tên người nhận trong ứng dụng ngân hàng trước khi chuyển.
+          {t("Kiểm tra đúng tên người nhận trong ứng dụng ngân hàng trước khi chuyển.", "Check the recipient's name in your banking app before you transfer.")}
         </p>
       </div>
     </div>
@@ -63,7 +65,7 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-function DecorativeQr() {
+function DecorativeQr({ plate }: { plate: string[] }) {
   const m = 4;
   const size = MODULES * m;
   const finder = (x: number, y: number) => (
@@ -92,7 +94,7 @@ function DecorativeQr() {
         fontWeight="700"
         letterSpacing="0.4"
       >
-        MÔ
+        {plate[0]}
       </text>
       <text
         x={size / 2}
@@ -104,7 +106,7 @@ function DecorativeQr() {
         fontWeight="700"
         letterSpacing="0.4"
       >
-        PHỎNG
+        {plate[1]}
       </text>
     </svg>
   );

@@ -2,6 +2,7 @@
 
 import { ArrowLeftRight, IdCard, QrCode, ShieldAlert, type LucideIcon } from "lucide-react";
 import { useRef, type KeyboardEvent } from "react";
+import { useT } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
 import type { FeatureId, FeatureInfo } from "./demo-data";
 
@@ -25,6 +26,7 @@ type FeatureNavProps = {
  * four-column segmented control (icon + short label); from 1024 px a hairline list with index and purpose.
  */
 export function FeatureNav({ features, active, onSelect, tabId, panelId }: FeatureNavProps) {
+  const t = useT();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -49,7 +51,7 @@ export function FeatureNav({ features, active, onSelect, tabId, panelId }: Featu
   return (
     <div
       role="tablist"
-      aria-label="Tính năng của thẻ"
+      aria-label={t("Tính năng của thẻ", "Card features")}
       onKeyDown={onKeyDown}
       className="grid grid-cols-4 gap-1 rounded-[10px] border border-border-subtle bg-bg-primary p-1 lg:flex lg:flex-col lg:gap-0 lg:rounded-none lg:border-x-0 lg:border-b-0 lg:bg-transparent lg:p-0"
     >

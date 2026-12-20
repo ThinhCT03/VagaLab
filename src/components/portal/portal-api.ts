@@ -1,5 +1,5 @@
 import type { ApiErrorCode } from "@shared/api-error";
-import type { OwnerCardDto, SessionDto } from "@shared/dto";
+import type { BioProfile, OwnerCardDto, SessionDto } from "@shared/dto";
 
 /**
  * Browser calls to the same-origin owner API (docs/API.md). The session lives only in the
@@ -117,26 +117,30 @@ export async function changePin(cardId: string, input: { revision: number; curre
   );
 }
 
-/** SAVE with mode REDIRECT (slice 5). The Worker canonicalises and checks the URL again. */
-export async function saveRedirect(
-  cardId: string,
-  input: { revision: number; targetUrl: string; consentAccepted: boolean; consentVersion: string },
-): Promise<ApiResult<{ revision: number; status: string }>> {
+type Saved = ApiResult<{ revision: number; status: string }>;
+
+async function putCard(cardId: string, body: Record<string, unknown>): Promise<Saved> {
   return json<{ revision: number; status: string }>(
-    await send(`/api/cards/${encodeURIComponent(cardId)}`, {
-      method: "PUT",
-      headers: JSON_HEADERS,
-      body: JSON.stringify({
-        revision: input.revision,
-        action: "SAVE",
-        mode: "REDIRECT",
-        targetUrl: input.targetUrl,
-        consentAccepted: input.consentAccepted,
-        consentVersion: input.consentVersion,
-      }),
-    }),
+    await send(`/api/cards/${encodeURIComponent(cardId)}`, { method: "PUT", headers: JSON_HEADERS, body: JSON.stringify(body) }),
     200,
   );
+}
+
+export type SaveContent = { mode: "REDIRECT"; targetUrl: string } | { mode: "BIO"; bio: BioProfile };
+
+/** SAVE replaces the whole destination. The Worker normalises and checks every value again. */
+export function saveContent(cardId: string, revision: number, content: SaveContent, consentVersion: string): Promise<Saved> {
+  return putCard(cardId, { revision, action: "SAVE", ...content, consentAccepted: true, consentVersion });
+}
+
+/** LOST_ON, also used to replace the details while LOST. An empty note is left out. */
+export function turnLostOn(cardId: string, input: { revision: number; lostPhone: string; lostNote: string | null }): Promise<Saved> {
+  const { revision, lostPhone, lostNote } = input;
+  return putCard(cardId, { revision, action: "LOST_ON", lostPhone, publishPhone: true, ...(lostNote === null ? {} : { lostNote }) });
+}
+
+export function turnLostOff(cardId: string, revision: number): Promise<Saved> {
+  return putCard(cardId, { revision, action: "LOST_OFF" });
 }
 
 /** Wipe: current PIN and explicit confirmation. 204 ends every session of the card. */

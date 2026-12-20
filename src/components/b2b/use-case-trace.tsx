@@ -50,7 +50,7 @@ export function UseCaseTrace({ items }: { items: readonly UseCase[] }) {
       {items.map((item, i) => {
         const right = i % 2 === 1;
         return (
-          <li key={item.id} data-use-case={item.id} className="relative grid pb-12 pl-12 last:pb-0 lg:grid-cols-2 lg:gap-24 lg:pl-0 lg:not-first:-mt-16">
+          <li key={item.id} data-use-case={item.id} className="relative grid pb-12 pl-12 last:pb-0 lg:grid-cols-2 lg:gap-24 lg:pl-0 lg:[&:nth-child(n+3)]:-mt-16">
             <span
               aria-hidden="true"
               className="absolute top-1.5 left-[5px] size-[13px] rounded-full border-[1.5px] border-accent-gold bg-bg-primary lg:left-[calc(50%-6px)]"

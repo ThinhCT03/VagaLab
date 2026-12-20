@@ -185,17 +185,15 @@ describe("PUT /api/cards/{id} validation", () => {
     expect((await ownerCard(card.cardId, cookie)).status).toBe("UNCLAIMED");
   });
 
-  it("refuses unknown or missing keys, other actions and the Bio mode until slice 6", async () => {
+  it("refuses unknown or missing keys, unknown actions and unknown modes", async () => {
     const put = (body: unknown) => call(`/api/cards/${card.cardId}`, { method: "PUT", cookie, body });
     const base = { revision, action: "SAVE", mode: "REDIRECT", targetUrl: A, consentAccepted: true, consentVersion: CURRENT_CONSENT_VERSION };
     expect((await put({ ...base, extra: 1 })).status).toBe(400);
     const without = (key: keyof typeof base) => Object.fromEntries(Object.entries(base).filter(([k]) => k !== key));
     expect((await put(without("consentVersion"))).status).toBe(400);
     expect((await put(without("action"))).status).toBe(400);
-    expect(await (await put({ revision, action: "LOST_ON", lostPhone: "+84900000000", publishPhone: true })).json()).toEqual({ error: { code: "INVALID_FIELD", field: "action" } });
-    expect(await (await put({ revision, action: "LOST_OFF" })).json()).toEqual({ error: { code: "INVALID_FIELD", field: "action" } });
     expect(await (await put({ revision, action: "DELETE" })).json()).toEqual({ error: { code: "INVALID_FIELD", field: "action" } });
-    expect(await (await put({ ...base, mode: "BIO", targetUrl: undefined })).json()).toEqual({ error: { code: "INVALID_FIELD", field: "mode" } });
+    expect(await (await put({ ...base, mode: "VIDEO" })).json()).toEqual({ error: { code: "INVALID_FIELD", field: "mode" } });
     expect((await put({ ...base, revision: 0 })).status).toBe(422);
     expect((await put({ ...base, revision: "1" })).status).toBe(422);
     expect((await call(`/api/cards/${card.cardId}`, { method: "PUT", cookie, contentType: "text/plain", rawBody: JSON.stringify(base) })).status).toBe(415);

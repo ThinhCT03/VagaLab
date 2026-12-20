@@ -22,6 +22,29 @@ Map these CSS variables to Tailwind 4 in `src/app/globals.css`. Keep a small equ
 | --text-secondary | #9CA3AF | Body |
 | --text-mono | #D1D5DB | Metadata |
 
+### Light and dark
+
+Dark is the default and the brand look. The header button switches to light: `data-theme="light"` on `<html>` swaps the same variables. Only a light choice is stored (`localStorage`, key `vagalab-theme`), and an inline head script applies it before the first paint.
+
+| Variable | Light value |
+| --- | --- |
+| --bg-primary / --bg-surface / --bg-surface-hover | #FAF9F6 / #FFFFFF / #F1EFE8 |
+| --border-subtle | #DDDAD0 |
+| --accent-gold / --accent-gold-hover | #7D5E0A / #5F4706 (readable as text) |
+| --led-green / --led-red | #15803D / #B91C1C |
+| --text-primary / --text-secondary / --text-mono | #16181D / #555A64 / #3A3F49 |
+
+- **Solid gold.** Use `bg-gold-fill text-on-gold`: ENIG gold with dark text in both themes. `--accent-gold` is for text, lines and icons only.
+- **Error text.** Use `--text-danger` (#F87171 dark, #B91C1C light). `--led-red` is for borders and fills.
+- **The product stays black.** Card art, the phone mock and schematic plates sit inside `.theme-dark`, which restores the dark values.
+- **Public card pages** (`/t/{id}`) run no script, so they follow the visitor's device through `prefers-color-scheme` with the same two palettes.
+
+### Language
+
+Vietnamese is the default and keeps the original URLs. English is the second language, under `/en`. Short copy is written in place as `t("Vietnamese", "English")`; long texts live in `src/content/en/`. The header link `EN`/`VI` opens the same page in the other language. The print on the card drawings stays Vietnamese, because the product is printed that way.
+
+### Type
+
 Self-host Plus Jakarta Sans with Vietnamese/Latin glyphs and JetBrains Mono for IDs, pricing and board labels. H1 32–36/56 px (fluid below 640 px so the two-line headline never wraps to three at 360 px), 700, line-height 1.15, tracking no tighter than −0.012em. Vietnamese is written in short syllables and Plus Jakarta Sans has a narrow space, so body text uses 0.06em and H1/H2 0.1em word spacing; without it words visually merge. H2 28/36 px, 700. Body 16 px, line-height 1.6. Use a gold jog and via pad in thin SVG dividers. Preserve meaningful focus outlines and test contrast. Never convey status through color alone.
 
 ## Landing page
@@ -55,6 +78,10 @@ Each page has its own composition; none repeats the landing layout.
 - **`/privacy` · editorial.** A 68-character column at 1.7 line height, a visible draft banner with the drafting date, and a scope tag per section: gold “Hiện tại”, outlined “Dự kiến”, dashed “Chờ xác nhận”. No sticky sales bar on this page.
 
 ## Portal and checks
+
+**Public Bio page.** One sheet, edge to edge on phones and a framed 480 px card from 560 px. From the top: a black PCB banner (ENIG traces, NFC zone, symbol), initials on a gold plate that overlaps it, then name, role and bio aligned left, a full-width “Lưu danh bạ”, and links as bordered rows with a letter tile, label and host. The note about unverified content, a home link and the language link sit below. The drawing is `shared/brand-art.ts`, used by the Worker, the portal preview and the landing phone mock, so all three stay the same. The Lost page uses the same sheet without the banner: state, thanks, note, number, red call button.
+
+**Owner portal.** A 560 px column for sign-in, 1200 px once a card is open. The header looks like the card: status, large ID, link, “Mở trang thẻ” and “Đăng xuất”. The editor has the form on the left and a preview on the right that stays in view; on phones the preview follows the fields. Lost mode and wipe stack beside the PIN form on wide screens.
 
 Use a centered sign-in card, visibly labeled fields, numeric password input mode, show/hide, paste support and generic failure text. Use “Mở khóa cấu hình thẻ”, “Xem trước”, “Lưu thay đổi” and “Đăng xuất”. Place wipe in a separate destructive section with focus-managed confirmation. A Lost page prioritizes “Gọi cho chủ thẻ”. Keep public and private navigation separate.
 

@@ -94,6 +94,7 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
         items: [
           "Các trang công khai không đặt cookie, không dùng công cụ phân tích hay theo dõi quảng cáo và không tải mã của bên thứ ba.",
           "Phông chữ được lưu cùng website, nên trình duyệt không gửi yêu cầu tới dịch vụ phông chữ bên ngoài.",
+          "Nếu bạn chọn giao diện sáng, lựa chọn đó được giữ trong trình duyệt của bạn (localStorage) và không gửi đi đâu. Chuyển lại giao diện tối sẽ xóa lựa chọn này.",
           "Mã xử lý của VagaLab chỉ ghi các nhãn lỗi cố định, không ghi nội dung yêu cầu, đường dẫn thẻ, cookie hay mã PIN.",
         ],
       },

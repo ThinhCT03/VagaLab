@@ -1,6 +1,6 @@
 # Development roadmap and release gates
 
-As of 2026-12-15 slices 1 and 2 (2A, the Signature card redesign, 2B, 2C and 2D), slices 3A, 3B and 3C, and slice 4 are verified locally. The slice 5 software flow is also verified locally, and its checkbox waits for the disposable-unit QR and NFC test. 3B through 5, the staging preparation and the staging synthetic-card workflow are committed locally (not pushed). Continue with staging and hardware checks for slice 5, or with slice 6. A checkbox means verified work. Record evidence and remaining blockers with each completed slice.
+As of 2026-12-15 slices 1 and 2 (2A, the Signature card redesign, 2B, 2C and 2D), slices 3A, 3B and 3C, and slice 4 are verified locally. The slice 5 software flow is also verified locally, and its checkbox waits for the disposable-unit QR and NFC test. 3B through 5, the staging preparation and the staging synthetic-card workflow are committed locally (not pushed). As of 2026-12-19 Bio, vCard and Lost from slice 6 are verified locally and uncommitted; VietQR is not built. Continue with staging and hardware checks for slices 5 and 6, or with VietQR. A checkbox means verified work. Record evidence and remaining blockers with each completed slice.
 
 - [x] **0 · Planning** — Product scope, market comparison, architecture, API, data model, security decisions, design tokens and hardware test plan documented. Actual demand and runtime readiness remain unverified.
 - [x] **1 · Foundation and feasibility** — Preserve existing docs. Scaffold Next static export, TypeScript, npm scripts, Worker entry, local D1 and separate test environments. Prove asset routing, a synthetic Worker response, local schema and matching Node/Worker crypto fixture. Build and preview locally. Record deployment assumptions. Verified locally 2026-12-13; see the slice 1 handoff below and [the architecture record](ARCHITECTURE.md#slice-1-implementation-record-and-deployment-assumptions). Staging crypto timing remains open.
@@ -32,6 +32,8 @@ As of 2026-12-15 slices 1 and 2 (2A, the Signature card redesign, 2B, 2C and 2D)
 - [x] **4 · Authentication** — Verification, throttling, session restore, logout, PIN rotation, origin checks. Test separate owners and concurrent requests, expiry and leading zeroes. Verified locally 2026-12-15 on synthetic cards; see the slice 4 handoff below. The static export was built through `npm run build:isolated` because the normal build is blocked by folder permissions. Staging (scrypt under load, real `CF-Connecting-IP`, HTTPS cookies, other browsers) is still open, so authentication is not production-ready.
 - [ ] **5 · First working tag** — Unclaimed → login → consent → activate → 302 → update → wipe → setup. Test QR and NFC on a disposable unit, ensure no stale reads, cross-card writes or lingering sessions. Software flow verified locally 2026-12-15 in Chromium with synthetic cards; see the slice 5 handoff below. Still open: the QR and NFC test on a disposable unit, which needs an HTTPS host the phone can reach, and real browsers.
 - [ ] **6 · Bio and Lost** — Profile, vCard, optional offline VietQR, emergency call and restoration. Test stale subresources, blocked links, copy failure and lost phone removal.
+  - [x] **6A · Bio, vCard and Lost** — Verified locally 2026-12-19 in Chromium with synthetic cards; see the slice 6A handoff below. Real phones are still open.
+  - [ ] **6B · VietQR** — Offline encoder, reviewed bank catalog, bank consent, PNG and copy fallback. Needs a QR package approved by the owner, then checks in real banking apps and the privacy review before it is enabled.
 - [ ] **7 · Supporting pages: policies and verification** — Builds on the 2D content. Service terms, reporting and suspension, verified operator and processor details in privacy (replace every `PendingField`), Vietnamese legal review of the `/privacy` draft before it is called a policy, and real B2B inquiry handling. Verify each claim on every supporting page against actual hardware, operator policies and processors.
 - [ ] **8 · Pilot release** — Execute the checks below, then run the [market experiment](MARKET.md). Record costs, outcomes and keep/change decisions before scaling.
 
@@ -64,7 +66,7 @@ As of 2026-12-15 slices 1 and 2 (2A, the Signature card redesign, 2B, 2C and 2D)
 
 ## Session handoff
 
-Daily summaries: [2026-12-14](handoff/2026-12-14.md), [2026-12-15](handoff/2026-12-15.md).
+Daily summaries: [2026-12-14](handoff/2026-12-14.md), [2026-12-15](handoff/2026-12-15.md), [2026-12-19](handoff/2026-12-19.md).
 
 Planning handoff, 2026-12-13 · The reference SQL ran on SQLite 3.50.4 in memory. Sixteen invalid writes were rejected. A stale update and delayed counter write affected zero rows, the previous session epoch no longer matched, and suspension survived wipe. These checks exercised the schema and sample statements. Worker code, D1 migrations, UI, physical samples and external integrations still require their own tests.
 
@@ -456,3 +458,39 @@ Staging-SQL review fix, 2026-12-15 · Nothing remote, nothing committed.
   - The earlier Windows PowerShell 5.1 pipe form appends `\r\n`.
   - STAGING now documents the `cmd /c` form. Wrangler's `trimEnd` (public source only) and the Worker's tested trimming make the extra bytes harmless; PowerShell 7 and the real `secret put` are untested.
 - **Results.** `npm run typecheck` (after a type-only fix to the new tests), `npm run lint`, `npm run db:verify` (20/20) and `npm run worker:check` (53.00 KiB, gzip 14.07 KiB) pass. `npm test`: Node 478/478 in 30 files, workerd 191/191 in 10 files. One targeted Vitest run failed with "failed to find the runner" before any test ran and passed on retry; the cause is still unknown. `npm run build` still **fails** with EPERM on `.next\build\chunks\node_modules_0jf_ixd453tpk._.js`, so `test:e2e` and `test:e2e:channels` were not rerun; no route, page or Worker code changed.
+
+Slice 6A handoff, 2026-12-19 · Bio, vCard and Lost. Local synthetic data only. No new migration or dependency. No commit, push or deploy. Summary in the [2026-12-19 handoff](handoff/2026-12-19.md).
+
+- **Worker.**
+  - `PUT /api/cards/{id}` accepts SAVE with BIO, LOST_ON and LOST_OFF on the repository functions that exist since slice 3A.
+  - `/t/{id}` serves the Bio and Lost pages, and `/t/{id}/contact.vcf?v={revision}` the vCard (`worker/templates/card-pages.ts`, `worker/vcard.ts`).
+  - Validation is shared with the portal: `shared/bio.ts` and `shared/phone.ts`. Rules are in [API](API.md#implemented-in-slice-6) and [SECURITY](SECURITY.md#slice-6-implementation-local-synthetic).
+- **Portal.** `content-editor` replaces `destination-editor`: one save flow for Redirect and Bio, with a preview, a replace confirmation and consent. `lost-section` turns Lost on, replaces the details and turns it off.
+- **Test harness.** `VAGALAB_AUTH_PORT` moves the auth E2E ports, so it can run beside a `--serve` preview.
+- **Not built: VietQR (6B).** Installing a QR encoder was denied in this session. Bank details are refused by the API and never rendered.
+- **Results (Windows 10, this account).**
+  - `npm run typecheck`, `npm run lint` and `npm run db:verify` pass. `npm run worker:check` passes at 67.35 KiB (gzip 17.79 KiB).
+  - `npm test`: Node 514/514 in 32 files, workerd 200/200 in 11 files. New: `bio`, `bio-draft` and `bio-lost`. After the avatar fix below, workerd (200/200), typecheck and lint were rerun; the full Node suite was not, only `bio.test.ts`.
+  - `npm run test:e2e:auth -- --isolated --no-build` on ports 8799 and 8800: 23 passed, leak check passed. The new `bio-lost.spec.ts` runs at 360 and 1280 px.
+  - `npm run test:e2e:isolated -- --no-build`: 180 passed, 26 skipped by design. It ran before the avatar fix, which touches only the Worker page stylesheet.
+  - Covered: stale and malformed vCard revisions after an edit, mode change, Lost and wipe; refused and later-blocked links; escaping; a failed save while offline; removal of the phone after LOST_OFF and wipe; concurrent LOST_ON; suspended cards.
+- **Fixed while testing.** The Bio page showed the initials left of centre. A browser test now checks the alignment.
+- **Not run.** `npm run build`, `npm run test:e2e` (the build folders were not retried) and `npm run test:e2e:channels` (no change to the inquiry pages).
+- **Not verified.** vCard import on iOS and Android, a real call from the Lost page, Safari, in-app browsers, screen readers, remote D1.
+- **Next item.** The owner's decision on the QR package for 6B, and staging plus real phones for slices 5 and 6.
+
+UI, light mode and English, 2026-12-19 · Requested by the owner. Local synthetic data only. No new migration or dependency. No commit, push or deploy.
+
+- **Public card pages.** Bio and Lost are redesigned ([DESIGN_SYSTEM](DESIGN_SYSTEM.md#portal-and-checks)). Still no scripts; light or dark follows the device, and `?lang=en` shows VagaLab's labels in English.
+- **Portal.** `/manage` has a card-like header, a wide editor with a preview that mirrors the public page, and panels for Lost, PIN and wipe.
+- **Light mode.** A header switch on every static page; dark stays the default.
+- **English.** Five pages under `/en`. Vietnamese keeps its URLs and is the default.
+- **Fixed while testing.** The signed-in portal overflowed by 78 px at 360 px (new layout). On `/b2b`, the first use case was pulled against the intro text and the timing label sat beside its select (both older).
+- **Results (Windows 10, this account).**
+  - `npm run typecheck`, `npm run lint` and `npm run build:isolated` pass. `npm run worker:check` passes at 74.03 KiB (gzip 20.02 KiB).
+  - Node 533/533 in 33 files, workerd 202/202 in 11 files. New: `localized.test.ts` (same structure in both languages, nothing untranslated, no forbidden claims in English) and Worker language tests.
+  - `test:e2e:isolated`: 206 passed, 26 skipped by design. New: `theme-language.spec.ts` (no flash, storage empty when dark, 4.5:1 text contrast in light on the five Vietnamese pages, language links, `/en` without overflow).
+  - `test:e2e:auth` on ports 8799 and 8800: 23 passed. `e2e-channels --isolated`: 8 passed.
+  - Screenshots in both themes and languages at 360, 390 and 1280 px were inspected by eye.
+- **Not run.** `npm run build` and `npm run test:e2e` (the root build folders were not retried).
+- **Not verified.** Real phones, Safari, in-app browsers, screen readers, and a review of the English texts by the owner, the privacy page above all.

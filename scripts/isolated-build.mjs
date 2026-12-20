@@ -42,6 +42,7 @@ const env = { ...process.env, VAGALAB_TURBOPACK_ROOT: root, NEXT_TELEMETRY_DISAB
 const next = path.join(root, "node_modules", "next", "dist", "bin", "next");
 let status = run(process.execPath, [next, "build"], site, env);
 if (status === 0) status = run(process.execPath, [path.join(root, "scripts", "alias-export-segments.mjs"), path.join(site, "out")], root, env);
+if (status === 0) status = run(process.execPath, [path.join(root, "scripts", "localize-export.mjs"), path.join(site, "out")], root, env);
 if (status === 0) {
   writeWranglerConfig();
   console.log(`\nIsolated export ready in ${path.relative(root, path.join(site, "out"))}; serve it with --config .build/wrangler.jsonc`);

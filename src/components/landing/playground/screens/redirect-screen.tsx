@@ -1,5 +1,6 @@
 import { Nfc } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ComponentType } from "react";
+import { useT } from "@/components/i18n/locale-provider";
 import { BrandSymbol } from "@/components/layout/brand-mark";
 import { BrowserBar } from "../phone-frame";
 
@@ -20,12 +21,14 @@ type RedirectScreenProps = {
 
 /** Lock screen → system NFC prompt → card URL loading → destination page. Purely visual. */
 export function RedirectScreen({ phase, cycle, cardHost, cardPath, saved, target }: RedirectScreenProps) {
+  const t = useT();
+  const Page = PAGES[target.id];
   if (phase === "loading") {
     return (
       <div className="flex h-full flex-col" data-testid="redirect-loading">
         <BrowserBar host={cardHost} path={cardPath} progress />
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 pb-16 text-center">
-          <span className="mono-label text-[10px] text-text-secondary">Đang chuyển hướng</span>
+          <span className="mono-label text-[10px] text-text-secondary">{t("Đang chuyển hướng", "Redirecting")}</span>
           <span className="font-mono text-[11.5px] leading-relaxed text-text-mono">
             {cardHost}
             {cardPath}
@@ -44,14 +47,14 @@ export function RedirectScreen({ phase, cycle, cardHost, cardPath, saved, target
     return (
       <div className="flex h-full flex-col" data-testid="redirect-page" data-destination={target.id}>
         <BrowserBar host={target.host} path={target.path} />
-        <div className="min-h-0 flex-1 overflow-hidden">{PAGES[target.id]}</div>
+        <div className="min-h-0 flex-1 overflow-hidden"><Page /></div>
       </div>
     );
   }
 
   return (
     <div className="relative flex h-full flex-col items-center px-5" data-testid="redirect-lock">
-      <p className="mt-9 text-[13px] font-medium text-text-secondary">Thứ Bảy, 13 tháng 12</p>
+      <p className="mt-9 text-[13px] font-medium text-text-secondary">{t("Thứ Bảy, 13 tháng 12", "Saturday, 13 December")}</p>
       <p className="text-[64px] leading-none font-semibold tracking-[-0.02em] text-text-primary">9:41</p>
 
       {/* System NFC prompt, as in the hero simulation. */}
@@ -59,13 +62,13 @@ export function RedirectScreen({ phase, cycle, cardHost, cardPath, saved, target
         data-visible={phase === "detect"}
         className="phone-prompt absolute inset-x-3 top-2 z-10 flex items-start gap-2.5 rounded-[16px] border border-border-subtle bg-bg-surface-hover px-3 py-2.5 shadow-[0_18px_40px_-14px_rgba(0,0,0,0.8)]"
       >
-        <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-[8px] bg-accent-gold text-bg-primary">
+        <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-[8px] bg-gold-fill text-on-gold">
           <Nfc aria-hidden="true" className="size-[18px]" />
         </span>
         <span className="min-w-0 leading-snug">
-          <span className="mono-label block text-[9px] text-text-secondary">Thẻ NFC · bây giờ</span>
+          <span className="mono-label block text-[9px] text-text-secondary">{t("Thẻ NFC · bây giờ", "NFC card · now")}</span>
           <span className="block truncate text-[12.5px] font-semibold text-text-primary">
-            Mở “{cardHost}
+            {t("Mở", "Open")} “{cardHost}
             {cardPath}”
           </span>
         </span>
@@ -97,9 +100,9 @@ export function RedirectScreen({ phase, cycle, cardHost, cardPath, saved, target
           <span className="absolute bottom-[16%] left-[9%] h-px w-[38%] bg-accent-gold/50" />
           <span className="absolute bottom-[26%] left-[9%] h-px w-[24%] bg-accent-gold/35" />
         </span>
-        <p className="mt-5 text-center text-[12.5px] leading-snug text-text-primary">Chạm thẻ vào mặt sau điện thoại</p>
+        <p className="mt-5 text-center text-[12.5px] leading-snug text-text-primary">{t("Chạm thẻ vào mặt sau điện thoại", "Tap the card on the back of the phone")}</p>
         <p className="mt-2 max-w-full truncate rounded-full border border-border-subtle px-3 py-1 font-mono text-[10.5px] text-text-secondary">
-          Đích hiện tại → <span className="text-text-mono">{saved.host}</span>
+          {t("Đích hiện tại", "Destination")} → <span className="text-text-mono">{saved.host}</span>
         </p>
       </div>
     </div>
@@ -124,12 +127,16 @@ function Trace({ variant }: { variant: number }) {
 }
 
 function PortfolioPage() {
-  const items = ["Bộ điều khiển LED", "Cảm biến môi trường", "Bàn phím cơ 40%", "Đồng hồ e-ink"];
+  const t = useT();
+  const items = t(
+    ["Bộ điều khiển LED", "Cảm biến môi trường", "Bàn phím cơ 40%", "Đồng hồ e-ink"],
+    ["LED controller", "Environment sensor", "40% keyboard", "E-ink watch"],
+  );
   return (
     <div className="px-4 pt-3">
       <p className="mono-label text-[9.5px] text-accent-gold">Minh An · Portfolio</p>
-      <p className="mt-1.5 text-[19px] leading-tight font-bold text-text-primary">Dự án phần cứng</p>
-      <p className="mt-1 text-[11.5px] leading-snug text-text-secondary">Bo mạch, firmware và vỏ in 3D, 2024–2026.</p>
+      <p className="mt-1.5 text-[19px] leading-tight font-bold text-text-primary">{t("Dự án phần cứng", "Hardware projects")}</p>
+      <p className="mt-1 text-[11.5px] leading-snug text-text-secondary">{t("Bo mạch, firmware và vỏ in 3D, 2024–2026.", "Boards, firmware and 3D-printed cases, 2024–2026.")}</p>
       <div className="mt-4 grid grid-cols-2 gap-2.5">
         {items.map((item, i) => (
           <div key={item} className="rounded-[10px] border border-white/[0.06] bg-[#14161a] p-2.5">
@@ -142,20 +149,21 @@ function PortfolioPage() {
         ))}
       </div>
       <div className="mt-4 flex items-center justify-between border-t border-white/[0.06] pt-3">
-        <span className="text-[11.5px] leading-tight text-text-secondary">Nhận dự án mới từ 01/2027</span>
-        <span className="rounded-[8px] border border-accent-gold/60 px-2.5 py-1.5 text-[11px] font-semibold text-accent-gold">Liên hệ</span>
+        <span className="text-[11.5px] leading-tight text-text-secondary">{t("Nhận dự án mới từ 01/2027", "Open for projects from 01/2027")}</span>
+        <span className="rounded-[8px] border border-accent-gold/60 px-2.5 py-1.5 text-[11px] font-semibold text-accent-gold">{t("Liên hệ", "Contact")}</span>
       </div>
     </div>
   );
 }
 
 function WebsitePage() {
-  const services = ["Thiết kế mạch PCB", "Lập trình firmware", "Làm mẫu số lượng nhỏ"];
+  const t = useT();
+  const services = t(["Thiết kế mạch PCB", "Lập trình firmware", "Làm mẫu số lượng nhỏ"], ["PCB design", "Firmware development", "Small-batch prototypes"]);
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between border-b border-white/[0.06] px-4 pb-2.5">
         <span className="flex items-center gap-2 text-[12px] font-bold text-text-primary">
-          <span className="grid size-6 place-items-center rounded-[6px] bg-accent-gold font-mono text-[9px] text-bg-primary">MA</span>
+          <span className="grid size-6 place-items-center rounded-[6px] bg-gold-fill font-mono text-[9px] text-on-gold">MA</span>
           Studio Minh An
         </span>
         <span aria-hidden="true" className="flex flex-col gap-[3px]">
@@ -164,10 +172,10 @@ function WebsitePage() {
         </span>
       </div>
       <div className="px-4 pt-5">
-        <p className="text-[21px] leading-[1.2] font-bold text-text-primary">Phần cứng theo yêu cầu, từ ý tưởng tới bo mẫu.</p>
-        <p className="mt-2 text-[11.5px] leading-snug text-text-secondary">Studio nhỏ tại TP.HCM, nhận dự án IoT và đồ điện tử cá nhân.</p>
-        <span className="mt-4 inline-flex h-9 items-center rounded-[9px] bg-accent-gold px-3.5 text-[12px] font-semibold text-bg-primary">
-          Đặt lịch tư vấn
+        <p className="text-[21px] leading-[1.2] font-bold text-text-primary">{t("Phần cứng theo yêu cầu, từ ý tưởng tới bo mẫu.", "Custom hardware, from idea to prototype board.")}</p>
+        <p className="mt-2 text-[11.5px] leading-snug text-text-secondary">{t("Studio nhỏ tại TP.HCM, nhận dự án IoT và đồ điện tử cá nhân.", "A small studio in Ho Chi Minh City for IoT and personal electronics.")}</p>
+        <span className="mt-4 inline-flex h-9 items-center rounded-[9px] bg-gold-fill px-3.5 text-[12px] font-semibold text-on-gold">
+          {t("Đặt lịch tư vấn", "Book a call")}
         </span>
       </div>
       <ul className="mt-6 border-t border-white/[0.06] px-4">
@@ -179,7 +187,7 @@ function WebsitePage() {
         ))}
       </ul>
       <div className="mt-auto px-4 pb-9">
-        <p className="mono-label text-[9px] text-text-secondary">Dự án gần đây</p>
+        <p className="mono-label text-[9px] text-text-secondary">{t("Dự án gần đây", "Recent projects")}</p>
         <div className="mt-2 grid grid-cols-2 gap-2">
           {[2, 3].map((variant) => (
             <span key={variant} className="rounded-[8px] border border-white/[0.06] bg-[#14161a] px-3 py-2.5">
@@ -193,6 +201,7 @@ function WebsitePage() {
 }
 
 function SocialPage() {
+  const t = useT();
   const tones = ["#15171b", "#1a1c21", "#121317", "#191b20", "#14161a", "#1c1e23", "#16181c", "#121418", "#1a1b20", "#131418", "#1b1d22", "#15161a"];
   return (
     <div className="px-4 pt-2">
@@ -202,9 +211,9 @@ function SocialPage() {
         </span>
         <div className="grid flex-1 grid-cols-3 text-center">
           {[
-            ["128", "Bài viết"],
-            ["2,4K", "Theo dõi"],
-            ["18K", "Lượt thích"],
+            ["128", t("Bài viết", "Posts")],
+            [t("2,4K", "2.4K"), t("Theo dõi", "Followers")],
+            ["18K", t("Lượt thích", "Likes")],
           ].map(([value, label]) => (
             <span key={label} className="leading-tight">
               <span className="block text-[13px] font-bold text-text-primary">{value}</span>
@@ -214,9 +223,9 @@ function SocialPage() {
         </div>
       </div>
       <p className="mt-2.5 text-[12.5px] font-semibold text-text-primary">@minhan.hw</p>
-      <p className="text-[11px] leading-snug text-text-secondary">Nhật ký làm phần cứng mỗi tuần.</p>
-      <span className="mt-3 flex h-8 items-center justify-center rounded-[8px] bg-accent-gold text-[12px] font-semibold text-bg-primary">
-        Theo dõi
+      <p className="text-[11px] leading-snug text-text-secondary">{t("Nhật ký làm phần cứng mỗi tuần.", "A weekly hardware build log.")}</p>
+      <span className="mt-3 flex h-8 items-center justify-center rounded-[8px] bg-gold-fill text-[12px] font-semibold text-on-gold">
+        {t("Theo dõi", "Follow")}
       </span>
       <div className="mt-3 grid grid-cols-3 gap-[3px]">
         {tones.map((tone, i) => (
@@ -229,8 +238,8 @@ function SocialPage() {
   );
 }
 
-const PAGES: Record<RedirectPage["id"], ReactNode> = {
-  portfolio: <PortfolioPage />,
-  website: <WebsitePage />,
-  social: <SocialPage />,
+const PAGES: Record<RedirectPage["id"], ComponentType> = {
+  portfolio: PortfolioPage,
+  website: WebsitePage,
+  social: SocialPage,
 };

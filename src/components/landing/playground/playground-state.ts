@@ -2,6 +2,7 @@
  * Pure state machine for the feature playground. No timers, storage or DOM here: the client island
  * schedules "advance" and "clearNotice" events, and nothing typed by a visitor leaves memory.
  */
+import { type Locale, translator } from "../../../lib/i18n";
 import { BIO_LIMITS, clampCodePoints, normalizeBioText } from "../../../../shared/bio-limits";
 import { DEMO_PROFILE, type DemoProfile, type DestinationId, type FeatureId } from "./demo-data";
 
@@ -30,7 +31,7 @@ export type PlaygroundEvent =
   | { type: "select"; feature: FeatureId }
   | { type: "setName"; value: string }
   | { type: "setRole"; value: string }
-  | { type: "resetProfile" }
+  | { type: "resetProfile"; profile?: DemoProfile }
   | { type: "chooseDestination"; destination: DestinationId }
   | { type: "tap"; reducedMotion: boolean }
   | { type: "advance"; cycle: number }
@@ -63,7 +64,7 @@ export function playgroundReducer(state: PlaygroundState, event: PlaygroundEvent
     case "setRole":
       return { ...state, profile: { ...state.profile, role: clampCodePoints(event.value, BIO_LIMITS.role.max) } };
     case "resetProfile":
-      return { ...state, profile: DEMO_PROFILE };
+      return { ...state, profile: event.profile ?? DEMO_PROFILE };
     case "chooseDestination":
       // A new choice is "saved online"; the next tap shows it. The card URL never changes.
       return {
@@ -104,21 +105,10 @@ export function redirectStepMs(phase: RedirectPhase): number | null {
 }
 
 /** Inline validation the production editor would also apply. Empty optional role is fine. */
-export function profileErrors(profile: DemoProfile): { displayName?: string } {
+export function profileErrors(profile: DemoProfile, locale: Locale = "vi"): { displayName?: string } {
   return normalizeBioText(profile.displayName).length < BIO_LIMITS.displayName.min
-    ? { displayName: "Tên hiển thị cần ít nhất 1 ký tự." }
+    ? { displayName: translator(locale)("Tên hiển thị cần ít nhất 1 ký tự.", "The display name needs at least 1 character.") }
     : {};
 }
 
-/**
- * Avatar initials, Vietnamese style: the given name is the last word, so “Trần Minh An” → “MA”.
- * A single word gives one letter. Returns an empty string for blank input.
- */
-export function initialsOf(displayName: string): string {
-  const words = normalizeBioText(displayName).split(/\s+/u).filter(Boolean);
-  const picked = words.length > 1 ? words.slice(-2) : words;
-  return picked
-    .map((word) => Array.from(word)[0] ?? "")
-    .join("")
-    .toLocaleUpperCase("vi");
-}
+export { initialsOf } from "../../../../shared/bio";

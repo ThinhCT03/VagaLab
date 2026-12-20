@@ -1,5 +1,8 @@
+import { checkBio, checkText, LOST_NOTE_LIMITS } from "../../shared/bio";
 import { normalizeCardId } from "../../shared/card-id";
 import { CURRENT_CONSENT_VERSION, checkDestinationUrl } from "../../shared/destination-url";
+import type { BioProfile } from "../../shared/dto";
+import { normalizePhone } from "../../shared/phone";
 import { isValidPinFormat } from "../../shared/pin";
 import { nowSeconds, presentedSession } from "../auth/context";
 import { clearedSessionCookie } from "../auth/cookie";
@@ -7,7 +10,17 @@ import { checkPin } from "../auth/pin-check";
 import { limiterSource, reservePinCheck } from "../auth/rate-limit";
 import { type RuntimeConfig } from "../config";
 import { derivePinVerifier, PIN_SCHEME_V1, SCRYPT_V1 } from "../crypto/pin-verifier";
-import { changePin, type MutationError, type MutationResult, type OwnerContext, readOwnerCard, saveDestination, wipeCard } from "../db/cards";
+import {
+  changePin,
+  disableLost,
+  enableLost,
+  type MutationError,
+  type MutationResult,
+  type OwnerContext,
+  readOwnerCard,
+  saveDestination,
+  wipeCard,
+} from "../db/cards";
 import { readCredential } from "../db/credentials";
 import { hasAllowedOrigin, hasExactKeys, readJsonBody, readJsonObject } from "../http/request";
 import { jsonError, jsonResponse, methodNotAllowedJson, noContent } from "../http/responses";
@@ -16,15 +29,16 @@ import { rateLimited, withConfig, withCookie } from "./auth";
 /**
  * Owner card routes (docs/API.md "Owner endpoints"):
  *   GET  /api/cards/{id}             the owner DTO of the session's own card
- *   PUT  /api/cards/{id}             SAVE with mode REDIRECT (slice 5) → 200 {revision, status}
+ *   PUT  /api/cards/{id}             SAVE (REDIRECT or BIO), LOST_ON, LOST_OFF → 200 {revision, status}
  *   POST /api/cards/{id}/change-pin  {revision, currentPin, newPin} → 204, all sessions end
  *   POST /api/cards/{id}/wipe        {revision, currentPin, confirm: true} → 204, all sessions end
  *
  * {id} must be the session's card: another ID, valid or not, answers 404 exactly like an unknown
- * card. SAVE with mode BIO and the LOST_ON / LOST_OFF actions are refused with 422 until slice 6.
+ * card. Bank details (bio.vietQr) are refused with 422 until VietQR is released.
  */
 const CARD_PATH = /^\/api\/cards\/([^/]+)(\/change-pin|\/wipe)?$/;
-const SAVE_KEYS = ["revision", "action", "mode", "targetUrl", "consentAccepted", "consentVersion"] as const;
+const SAVE_REDIRECT_KEYS = ["revision", "action", "mode", "targetUrl", "consentAccepted", "consentVersion"] as const;
+const SAVE_BIO_KEYS = ["revision", "action", "mode", "bio", "consentAccepted", "consentVersion"] as const;
 
 export async function handleCards(request: Request, env: Env, pathname: string): Promise<Response> {
   const match = CARD_PATH.exec(pathname);
@@ -64,12 +78,7 @@ async function readOwnCard(request: Request, config: RuntimeConfig, cardId: stri
   return jsonResponse(request, card);
 }
 
-/**
- * SAVE (slice 5: REDIRECT only). The destination is canonicalised by the shared URL policy, with
- * the app's own host refused as well as VagaLab's domains. Consent must be accepted with the
- * current version on every save. The guarded UPDATE activates an UNCLAIMED card; authentication
- * alone never does.
- */
+/** One complete destination or one Lost action. The action decides which keys are allowed. */
 async function updateOwnCard(request: Request, config: RuntimeConfig, cardId: string | null): Promise<Response> {
   if (!hasAllowedOrigin(request, config.appOrigin)) return jsonError(request, "ORIGIN_REJECTED");
   const body = await readJsonBody(request);
@@ -79,28 +88,78 @@ async function updateOwnCard(request: Request, config: RuntimeConfig, cardId: st
   if ("error" in owner) return owner.error;
 
   const value = body.value;
-  if (value.action !== "SAVE") {
-    // LOST_ON and LOST_OFF arrive with Lost mode in slice 6; nothing is saved meanwhile.
-    return jsonError(request, Object.hasOwn(value, "action") ? "INVALID_FIELD" : "INVALID_REQUEST", Object.hasOwn(value, "action") ? "action" : undefined);
+  switch (value.action) {
+    case "SAVE":
+      return saveOwnDestination(request, config, owner.ctx, value);
+    case "LOST_ON":
+      return turnLostOn(request, config, owner.ctx, value);
+    case "LOST_OFF":
+      return turnLostOff(request, config, owner.ctx, value);
+    default:
+      return unknownChoice(request, value, "action");
   }
-  if (value.mode !== "REDIRECT") {
-    // BIO arrives in slice 6.
-    return jsonError(request, Object.hasOwn(value, "mode") ? "INVALID_FIELD" : "INVALID_REQUEST", Object.hasOwn(value, "mode") ? "mode" : undefined);
-  }
-  if (!hasExactKeys(value, SAVE_KEYS)) return jsonError(request, "INVALID_REQUEST");
+}
+
+/**
+ * SAVE replaces the whole destination. Every URL goes through the shared policy, with the app's
+ * own host refused as well as VagaLab's domains. Consent must be accepted with the current version
+ * on every save. The guarded UPDATE activates an UNCLAIMED card; authentication alone never does.
+ */
+async function saveOwnDestination(request: Request, config: RuntimeConfig, ctx: OwnerContext, value: Record<string, unknown>): Promise<Response> {
+  if (value.mode !== "REDIRECT" && value.mode !== "BIO") return unknownChoice(request, value, "mode");
+  if (!hasExactKeys(value, value.mode === "BIO" ? SAVE_BIO_KEYS : SAVE_REDIRECT_KEYS)) return jsonError(request, "INVALID_REQUEST");
   if (!isRevision(value.revision)) return jsonError(request, "INVALID_FIELD", "revision");
-  const destination = checkDestinationUrl(value.targetUrl, [new URL(config.appOrigin).hostname]);
-  if (!destination.ok) return jsonError(request, "INVALID_FIELD", "targetUrl");
+
+  const ownHosts = [new URL(config.appOrigin).hostname];
+  let content: { mode: "REDIRECT"; targetUrl: string } | { mode: "BIO"; bio: BioProfile };
+  if (value.mode === "BIO") {
+    const check = checkBio(value.bio, ownHosts);
+    if (!check.ok) return check.kind === "SHAPE" ? jsonError(request, "INVALID_REQUEST") : jsonError(request, "INVALID_FIELD", check.field);
+    content = { mode: "BIO", bio: check.bio };
+  } else {
+    const destination = checkDestinationUrl(value.targetUrl, ownHosts);
+    if (!destination.ok) return jsonError(request, "INVALID_FIELD", "targetUrl");
+    content = { mode: "REDIRECT", targetUrl: destination.url };
+  }
   if (value.consentAccepted !== true) return jsonError(request, "CONSENT_REQUIRED", "consentAccepted");
   if (value.consentVersion !== CURRENT_CONSENT_VERSION) return jsonError(request, "CONSENT_REQUIRED", "consentVersion");
 
-  const result = await saveDestination(config.db, owner.ctx, {
-    revision: value.revision,
-    consentVersion: CURRENT_CONSENT_VERSION,
-    mode: "REDIRECT",
-    targetUrl: destination.url,
-  });
+  const result = await saveDestination(config.db, ctx, { revision: value.revision, consentVersion: CURRENT_CONSENT_VERSION, ...content });
   return mutationResponse(request, result, (ok) => jsonResponse(request, { revision: ok.revision, status: ok.status }));
+}
+
+/**
+ * LOST_ON hides the destination and publishes the recovery phone, from ACTIVE or to replace the
+ * details while LOST. Publishing the number needs its own confirmation every time.
+ */
+async function turnLostOn(request: Request, config: RuntimeConfig, ctx: OwnerContext, value: Record<string, unknown>): Promise<Response> {
+  const keys = ["revision", "action", "lostPhone", "publishPhone"];
+  if (!hasExactKeys(value, Object.hasOwn(value, "lostNote") ? [...keys, "lostNote"] : keys)) return jsonError(request, "INVALID_REQUEST");
+  if (!isRevision(value.revision)) return jsonError(request, "INVALID_FIELD", "revision");
+  const lostPhone = normalizePhone(value.lostPhone);
+  if (lostPhone === null) return jsonError(request, "INVALID_FIELD", "lostPhone");
+  let lostNote: string | null = null;
+  if (Object.hasOwn(value, "lostNote")) {
+    const note = checkText(value.lostNote, LOST_NOTE_LIMITS);
+    if (!note.ok) return jsonError(request, "INVALID_FIELD", "lostNote");
+    lostNote = note.value;
+  }
+  if (value.publishPhone !== true) return jsonError(request, "CONSENT_REQUIRED", "publishPhone");
+  const result = await enableLost(config.db, ctx, { revision: value.revision, lostPhone, lostNote });
+  return mutationResponse(request, result, (ok) => jsonResponse(request, { revision: ok.revision, status: ok.status }));
+}
+
+/** LOST_OFF restores the retained destination and removes the phone and note in the same write. */
+async function turnLostOff(request: Request, config: RuntimeConfig, ctx: OwnerContext, value: Record<string, unknown>): Promise<Response> {
+  if (!hasExactKeys(value, ["revision", "action"])) return jsonError(request, "INVALID_REQUEST");
+  if (!isRevision(value.revision)) return jsonError(request, "INVALID_FIELD", "revision");
+  const result = await disableLost(config.db, ctx, { revision: value.revision });
+  return mutationResponse(request, result, (ok) => jsonResponse(request, { revision: ok.revision, status: ok.status }));
+}
+
+/** 400 when the discriminating key is missing, 422 when its value is not one the API knows. */
+function unknownChoice(request: Request, value: Record<string, unknown>, key: "action" | "mode"): Response {
+  return Object.hasOwn(value, key) ? jsonError(request, "INVALID_FIELD", key) : jsonError(request, "INVALID_REQUEST");
 }
 
 async function changeOwnPin(request: Request, config: RuntimeConfig, cardId: string | null): Promise<Response> {

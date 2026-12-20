@@ -3,11 +3,13 @@
 import { normalizeCardId } from "@shared/card-id";
 import type { OwnerCardDto, SessionDto } from "@shared/dto";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useT } from "@/components/i18n/locale-provider";
 import { Button } from "@/components/ui/button";
+import { PcbBanner } from "@/components/ui/pcb-banner";
 import { LoginForm } from "./login-form";
-import { COPY, failureText } from "./messages";
 import { OwnerPanel } from "./owner-panel";
 import { type ApiFailure, fetchOwnCard, fetchSession, logout } from "./portal-api";
+import { useMessages } from "./use-messages";
 
 type Notice = { tone: "info" | "error"; text: string };
 
@@ -32,6 +34,8 @@ function queryCardId(): string | null {
  * logout first.
  */
 export function ManageApp() {
+  const t = useT();
+  const { COPY, failureText } = useMessages();
   const [view, setView] = useState<View>({ kind: "checking" });
   const [notice, setNotice] = useState<Notice | null>(null);
   // The query string is read after hydration only; the static HTML is the same for every link.
@@ -76,7 +80,7 @@ export function ManageApp() {
       }
       setView({ kind: "unavailable", text: failureText(card.failure) });
     },
-    [signOutLocally],
+    [signOutLocally, COPY, failureText],
   );
 
   /** Re-reads the session. `quiet` keeps the current screen while checking. */
@@ -108,11 +112,14 @@ export function ManageApp() {
       // Another tab signed in to a different card: say so rather than switching silently.
       const switched =
         before.kind === "signed-in"
-          ? { tone: "info" as const, text: `Trình duyệt này vừa đăng nhập thẻ ${session.value.cardId} ở cửa sổ khác. Thẻ ${before.card.cardId} đã được đóng.` }
+          ? { tone: "info" as const, text: t(
+                `Trình duyệt này vừa đăng nhập thẻ ${session.value.cardId} ở cửa sổ khác. Thẻ ${before.card.cardId} đã được đóng.`,
+                `This browser just signed in to card ${session.value.cardId} in another window. Card ${before.card.cardId} has been closed.`,
+              ) }
           : null;
       await loadCard(session.value, switched);
     },
-    [loadCard, signOutLocally],
+    [loadCard, signOutLocally, t, COPY, failureText],
   );
 
   // First load. The initial view is already "checking", so the quiet path changes nothing until
@@ -202,7 +209,7 @@ export function ManageApp() {
   const mismatch = view.kind === "signed-in" && linkCardId !== null && linkCardId !== view.card.cardId ? linkCardId : null;
 
   return (
-    <div ref={focusRef} tabIndex={-1} className="outline-none" aria-busy={view.kind === "checking"}>
+    <div ref={focusRef} tabIndex={-1} className="outline-none" aria-busy={view.kind === "checking"} data-view={view.kind}>
       <div role="status" aria-live="polite" className="empty:hidden">
         {notice !== null ? (
           <p
@@ -218,10 +225,10 @@ export function ManageApp() {
         ) : null}
       </div>
 
-      {view.kind === "checking" ? <p className="text-[15px]">{COPY.checking}</p> : null}
+      {view.kind === "checking" ? <p className="rounded-[10px] border border-border-subtle bg-bg-surface p-5 md:p-7 text-[15px]">{COPY.checking}</p> : null}
 
       {view.kind === "unavailable" ? (
-        <div className="space-y-4">
+        <div className="space-y-4 rounded-[10px] border border-border-subtle bg-bg-surface p-5 md:p-7">
           <p role="alert" className="text-[15px] text-text-primary">
             {view.text}
           </p>
@@ -238,7 +245,12 @@ export function ManageApp() {
               {COPY.setupIntro}
             </p>
           ) : null}
-          <LoginForm key={view.prefill} initialCardId={view.prefill} onSignedIn={(s) => void onSignedIn(s)} />
+          <div className="overflow-hidden rounded-[10px] border border-border-subtle bg-bg-surface">
+            <PcbBanner logo={false} cover className="h-24 sm:h-28" />
+            <div className="p-5 md:p-7">
+              <LoginForm key={view.prefill} initialCardId={view.prefill} onSignedIn={(s) => void onSignedIn(s)} />
+            </div>
+          </div>
         </>
       ) : null}
 
@@ -247,11 +259,13 @@ export function ManageApp() {
           {mismatch !== null ? (
             <div data-testid="card-mismatch" className="mb-8 space-y-3 rounded-md border border-accent-gold/60 bg-accent-gold-muted px-4 py-3">
               <p className="text-[15px] text-text-primary">
-                Liên kết này dành cho thẻ <span className="font-mono">{mismatch}</span>, nhưng trình duyệt đang đăng nhập thẻ{" "}
-                <span className="font-mono">{view.card.cardId}</span>. Không có thay đổi nào được áp dụng cho thẻ {mismatch}.
+                {t("Liên kết này dành cho thẻ", "This link is for card")} <span className="font-mono">{mismatch}</span>
+                {t(", nhưng trình duyệt đang đăng nhập thẻ", ", but this browser is signed in to card")}{" "}
+                <span className="font-mono">{view.card.cardId}</span>.{" "}
+                {t("Không có thay đổi nào được áp dụng cho thẻ", "Nothing has been changed on card")} {mismatch}.
               </p>
               <Button variant="secondary" onClick={() => void onLogout(mismatch)} disabled={loggingOut}>
-                Đăng xuất để mở thẻ {mismatch}
+                {t("Đăng xuất để mở thẻ", "Sign out to open card")} {mismatch}
               </Button>
             </div>
           ) : null}

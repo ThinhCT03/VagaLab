@@ -145,14 +145,17 @@ type PcbCardArtProps = {
   title?: string;
 };
 
-const DEFAULT_TITLE =
-  "Mô phỏng thẻ VagaLab Signature NFC Card: bo mạch đen mờ 85,6 × 54 mm với đường đồng mạ vàng ENIG, vùng chạm NFC, IC, đèn LED amber và logo VagaLab.";
+/** Default accessible descriptions, by language. */
+export const CARD_TITLE = {
+  vi: "Mô phỏng thẻ VagaLab Signature NFC Card: bo mạch đen mờ 85,6 × 54 mm với đường đồng mạ vàng ENIG, vùng chạm NFC, IC, đèn LED amber và logo VagaLab.",
+  en: "Simulated VagaLab Signature NFC Card: a matte black 85.6 × 54 mm circuit board with ENIG gold-plated copper traces, an NFC touch zone, an IC, an amber LED and the VagaLab logo.",
+} as const;
 
 /**
  * VagaLab Signature NFC Card, front. Static server-rendered SVG; interactive overlays live in the
  * client layer. Concept artwork after the Rev 1.0 slides: routing and parts are illustrative only.
  */
-export function PcbCardArt({ branding = "vagalab", title = DEFAULT_TITLE }: PcbCardArtProps = {}) {
+export function PcbCardArt({ branding = "vagalab", title = CARD_TITLE.vi }: PcbCardArtProps = {}) {
   return (
     <svg viewBox={`0 0 ${ART.w} ${ART.h}`} className="block h-full w-full overflow-visible" role="img" aria-labelledby="vlc-art-title">
       <title id="vlc-art-title">{title}</title>

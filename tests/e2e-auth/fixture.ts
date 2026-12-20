@@ -7,7 +7,7 @@ export type Card = { cardId: string; pin: string };
 type Fixture = {
   origin: string;
   secondOrigin: string;
-  projects: Record<string, Record<"flow" | "wrong" | "limit" | "mismatch" | "keyboard" | "suspended" | "storage" | "redirect" | "editor", Card>>;
+  projects: Record<string, Record<"flow" | "wrong" | "limit" | "mismatch" | "keyboard" | "suspended" | "storage" | "redirect" | "editor" | "bio" | "lost", Card>>;
   shared: Record<"multi" | "retired" | "quarantined" | "provisioned", Card>;
 };
 

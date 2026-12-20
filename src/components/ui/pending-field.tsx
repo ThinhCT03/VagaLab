@@ -1,10 +1,11 @@
+import { type Locale, translator } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /**
  * Visible marker for information that must be confirmed before launch (operator details,
  * channels). Never replace it with a plausible-looking placeholder value.
  */
-export function PendingField({ label, className }: { label: string; className?: string }) {
+export function PendingField({ label, locale, className }: { label: string; locale: Locale; className?: string }) {
   return (
     <span
       data-pending-field
@@ -13,7 +14,7 @@ export function PendingField({ label, className }: { label: string; className?: 
         className,
       )}
     >
-      <span className="mono-label text-accent-gold">Chờ xác nhận</span>
+      <span className="mono-label text-accent-gold">{translator(locale)("Chờ xác nhận", "To be confirmed")}</span>
       <span>{label}</span>
     </span>
   );

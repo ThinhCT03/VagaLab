@@ -13,6 +13,8 @@ if (!config || !state || !process.env.VAGALAB_AUTH_E2E_FIXTURE) {
   throw new Error("Run the auth E2E through `npm run test:e2e:auth` (scripts/e2e-auth.mjs), which prepares the synthetic database.");
 }
 
+const firstPort = Number(process.env.VAGALAB_AUTH_PORT ?? 8789);
+
 const server = (port: number) => ({
   command: `npx wrangler dev --config "${config}" --port ${port} --persist-to "${state}" --show-interactive-dev-session=false`,
   url: `http://localhost:${port}/api/health`,
@@ -30,7 +32,7 @@ export default defineConfig({
   retries: 0,
   reporter: [["list"]],
   use: {
-    baseURL: "http://localhost:8789",
+    baseURL: `http://localhost:${firstPort}`,
     trace: "retain-on-failure",
   },
   projects: [
@@ -47,5 +49,5 @@ export default defineConfig({
     // Runs alone after the browser projects: the only writes through the second instance.
     { name: "multi-instance", testMatch: "**/multi-instance.spec.ts", dependencies: ["mobile-360", "desktop-1280"] },
   ],
-  webServer: [server(8789), server(8790)],
+  webServer: [server(firstPort), server(firstPort + 1)],
 });

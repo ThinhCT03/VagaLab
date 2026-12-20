@@ -2,6 +2,7 @@
 
 import { Nfc } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useReducer, type ReactNode } from "react";
+import { useT } from "@/components/i18n/locale-provider";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { initialSimState, isLedLit, phaseDuration, simReducer, type SimState } from "./nfc-simulation";
@@ -49,10 +50,11 @@ export function NfcSimulationProvider({ children, className }: { children: React
 /** Primary hero action. Runs the simulation only: no Web NFC permission, no navigation. */
 export function TapButton({ className }: { className?: string }) {
   const { trigger } = useSim();
+  const t = useT();
   return (
     <Button size="lg" onClick={trigger} className={className} aria-describedby="nfc-sim-note" data-testid="tap-cta">
       <Nfc aria-hidden="true" />
-      Chạm thử NFC
+      {t("Chạm thử NFC", "Try an NFC tap")}
     </Button>
   );
 }
@@ -69,6 +71,7 @@ type ProductStageProps = {
 /** The product as a pressable surface with simulation overlays layered above the static art. */
 export function ProductStage({ art, annotations, className }: ProductStageProps) {
   const { state, trigger } = useSim();
+  const t = useT();
   const showRings = state.phase === "field" && !state.reducedMotion;
 
   return (
@@ -116,23 +119,23 @@ export function ProductStage({ art, annotations, className }: ProductStageProps)
       <div
         aria-hidden="true"
         data-testid="sim-notification"
-        className="sim-notification absolute top-[2%] left-1/2 z-10 w-[min(calc(100vw-40px),340px)] -translate-x-1/2"
+        className="sim-notification theme-dark absolute top-[2%] left-1/2 z-10 w-[min(calc(100vw-40px),340px)] -translate-x-1/2"
       >
         <div className="flex items-start gap-3 rounded-[14px] border border-border-subtle bg-bg-surface-hover px-3.5 py-3 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.7)]">
-          <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-[9px] bg-accent-gold text-bg-primary">
+          <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-[9px] bg-gold-fill text-on-gold">
             <Nfc className="size-5" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex items-center justify-between gap-2">
-              <span className="mono-label text-[10px] text-text-secondary">Thẻ NFC · bây giờ</span>
+              <span className="mono-label text-[10px] text-text-secondary">{t("Thẻ NFC · bây giờ", "NFC card · now")}</span>
               <span className="mono-label rounded-[3px] border border-accent-gold/50 px-1.5 py-px text-[9px] text-accent-gold">
-                Mô phỏng
+                {t("Mô phỏng", "Simulation")}
               </span>
             </span>
             <span className="mt-1 block text-[14px] leading-snug font-semibold text-text-primary">
-              Mở “{DEMO_TAP_URL}”
+              {t("Mở", "Open")} “{DEMO_TAP_URL}”
             </span>
-            <span className="block text-[13px] leading-snug text-text-secondary">Chạm để mở trong trình duyệt</span>
+            <span className="block text-[13px] leading-snug text-text-secondary">{t("Chạm để mở trong trình duyệt", "Tap to open in the browser")}</span>
           </span>
         </div>
       </div>
@@ -140,7 +143,7 @@ export function ProductStage({ art, annotations, className }: ProductStageProps)
       <button
         type="button"
         onClick={trigger}
-        aria-label="Chạm vào thẻ để thử NFC (mô phỏng)"
+        aria-label={t("Chạm vào thẻ để thử NFC (mô phỏng)", "Tap the card to try NFC (simulation)")}
         aria-describedby="nfc-sim-note"
         data-testid="product-trigger"
         className="sim-trigger absolute inset-[14%_8%_15%_8%] cursor-pointer rounded-[24px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-gold"
@@ -152,10 +155,14 @@ export function ProductStage({ art, annotations, className }: ProductStageProps)
 /** Screen-reader status for the simulation result. */
 export function SimulationStatus() {
   const { state } = useSim();
+  const t = useT();
   return (
     <p className="sr-only" aria-live="polite" data-testid="sim-status">
       {state.phase === "notify"
-        ? `Mô phỏng: điện thoại nhận thẻ NFC và đề xuất mở ${DEMO_TAP_URL}. Không có điều hướng thật.`
+        ? t(
+            `Mô phỏng: điện thoại nhận thẻ NFC và đề xuất mở ${DEMO_TAP_URL}. Không có điều hướng thật.`,
+            `Simulation: the phone detects the NFC card and offers to open ${DEMO_TAP_URL}. Nothing is really opened.`,
+          )
         : ""}
     </p>
   );

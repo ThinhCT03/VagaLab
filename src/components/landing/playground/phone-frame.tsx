@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  */
 export function PhoneFrame({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn("relative mx-auto w-[300px]", className)}>
+    <div className={cn("theme-dark relative mx-auto w-[300px]", className)}>
       {/* Side keys sit behind the frame edge. */}
       <span aria-hidden="true" className="absolute top-[18%] -left-[3px] h-[5%] w-[3px] rounded-l-[2px] bg-[#2b2e35]" />
       <span aria-hidden="true" className="absolute top-[25%] -left-[3px] h-[9%] w-[3px] rounded-l-[2px] bg-[#2b2e35]" />

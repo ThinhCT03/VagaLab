@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { decorativeQrCells } from "@/components/landing/pcb-card/decorative-qr";
 import type { DocIllustration } from "@/content/docs";
+import { type Locale, type Translate, translator } from "@/lib/i18n";
 
 /*
  * Schematic illustrations for /docs, drawn in the card's language: matte black, gold hairlines,
@@ -132,9 +133,11 @@ function Field({ x, y, up = true }: { x: number; y: number; up?: boolean }) {
   );
 }
 
-function IphoneTap() {
+type Labels = { t: Translate };
+
+function IphoneTap({ t }: Labels) {
   return (
-    <Frame label="iPhone úp mặt lưng, phần đầu máy đưa lại gần vùng TAP HERE của thẻ.">
+    <Frame label={t("iPhone úp mặt lưng, phần đầu máy đưa lại gần vùng TAP HERE của thẻ.", "An iPhone seen from the back, its top edge held close to the TAP HERE zone on the card.")}>
       <MiniCard x={24} y={112} />
       {/* Phone seen from the back, its top edge pointing down at the card. */}
       <PhoneBack x={110} y={-70} camera={false}>
@@ -145,18 +148,23 @@ function IphoneTap() {
       <path d="M200 100 H246 L256 90 H300" stroke={C.goldDim} />
       <circle cx={200} cy={100} r={2.5} fill={C.gold} />
       <Mono x={300} y={84} anchor="end" fill={C.gold}>
-        CẠNH TRÊN IPHONE
+        {t("CẠNH TRÊN IPHONE", "TOP EDGE OF IPHONE")}
       </Mono>
       <Mono x={24} y={212}>
-        GIỮ GẦN · KHÔNG CẦN ẤN MẠNH
+        {t("GIỮ GẦN · KHÔNG CẦN ẤN MẠNH", "HOLD CLOSE · NO NEED TO PRESS")}
       </Mono>
     </Frame>
   );
 }
 
-function AndroidTap() {
+function AndroidTap({ t }: Labels) {
   return (
-    <Frame label="Điện thoại Android nhìn từ mặt lưng: vùng NFC có thể ở phần trên hoặc phần giữa, khác nhau theo máy.">
+    <Frame
+      label={t(
+        "Điện thoại Android nhìn từ mặt lưng: vùng NFC có thể ở phần trên hoặc phần giữa, khác nhau theo máy.",
+        "An Android phone seen from the back: the NFC area may be in the upper or middle part, depending on the phone.",
+      )}
+    >
       <PhoneBack x={34} y={14}>
         <rect x={42} y={70} width={80} height={36} rx={10} stroke={C.gold} strokeDasharray="4 4" />
         <rect x={42} y={116} width={80} height={36} rx={10} stroke={C.gold} strokeDasharray="4 4" strokeOpacity={0.55} />
@@ -170,27 +178,27 @@ function AndroidTap() {
       <path d="M130 106 H160 L170 96 H206" stroke={C.goldDim} />
       <circle cx={130} cy={106} r={2.5} fill={C.gold} />
       <Sans x={210} y={92} size={11}>
-        Vị trí ăng-ten
+        {t("Vị trí ăng-ten", "Antenna position")}
       </Sans>
       <Sans x={210} y={107} size={11}>
-        khác nhau theo máy
+        {t("khác nhau theo máy", "varies by phone")}
       </Sans>
       <MiniCard x={176} y={134} w={124} />
       <Mono x={34} y={218}>
-        DI CHUYỂN CHẬM · GIỮ YÊN KHI THẤY THÔNG BÁO
+        {t("DI CHUYỂN CHẬM · GIỮ YÊN KHI THẤY THÔNG BÁO", "MOVE SLOWLY · HOLD STILL ONCE NOTIFIED")}
       </Mono>
     </Frame>
   );
 }
 
-function QrScan() {
+function QrScan({ t }: Labels) {
   const cells = decorativeQrCells({ modules: 21, seed: 0x3c19, plate: { start: 9, end: 12 } });
   const size = 84;
   const m = size / 21;
   const qx = 118;
   const qy = 58;
   return (
-    <Frame label="Camera điện thoại quét mã QR ở mặt sau thẻ và hiện đường dẫn để mở.">
+    <Frame label={t("Camera điện thoại quét mã QR ở mặt sau thẻ và hiện đường dẫn để mở.", "A phone camera scans the QR code on the back of the card and shows the link to open.")}>
       <rect x={86} y={10} width={148} height={208} rx={22} fill={C.surface} stroke={C.faint} strokeWidth={1.5} />
       <rect x={96} y={26} width={128} height={176} rx={12} fill={C.bg} />
       <rect x={qx - 6} y={qy - 6} width={size + 12} height={size + 12} rx={4} fill="#f3f1ea" />
@@ -221,13 +229,13 @@ function QrScan() {
         vagalab.vn/t/8X92AZ
       </Mono>
       <Mono x={242} y={40}>
-        MẶT SAU THẺ
+        {t("MẶT SAU THẺ", "CARD BACK")}
       </Mono>
       <Mono x={242} y={54}>
-        MÃ QR RIÊNG
+        {t("MÃ QR RIÊNG", "OWN QR CODE")}
       </Mono>
       <Mono x={20} y={212}>
-        CẦN INTERNET
+        {t("CẦN INTERNET", "NEEDS INTERNET")}
       </Mono>
     </Frame>
   );
@@ -272,12 +280,17 @@ function Flow({ steps, label }: { steps: readonly string[]; label: string }) {
   );
 }
 
-function Redirect() {
+function Redirect({ t }: Labels) {
   return (
-    <Frame label="Thẻ và mã QR luôn trỏ về một địa chỉ cố định; bạn đổi nơi đến từ A sang B mà không ghi lại chip.">
+    <Frame
+      label={t(
+        "Thẻ và mã QR luôn trỏ về một địa chỉ cố định; bạn đổi nơi đến từ A sang B mà không ghi lại chip.",
+        "The card and QR code always point to one permanent address; you change the destination from A to B without rewriting the chip.",
+      )}
+    >
       <MiniCard x={12} y={40} w={110} />
       <Mono x={12} y={30} fill={C.gold}>
-        CHIP KHÔNG ĐỔI
+        {t("CHIP KHÔNG ĐỔI", "CHIP UNCHANGED")}
       </Mono>
       <path d="M122 75 H140" stroke={C.gold} strokeWidth={1.5} />
       <rect x={140} y={62} width={92} height={26} rx={13} fill={C.surface} stroke={C.gold} />
@@ -295,35 +308,35 @@ function Redirect() {
         B
       </Sans>
       <Mono x={12} y={168}>
-        A · PORTFOLIO HÔM NAY
+        {t("A · PORTFOLIO HÔM NAY", "A · PORTFOLIO TODAY")}
       </Mono>
       <Mono x={12} y={184} fill={C.gold}>
-        B · DỰ ÁN MỚI NGÀY MAI
+        {t("B · DỰ ÁN MỚI NGÀY MAI", "B · NEW PROJECT TOMORROW")}
       </Mono>
       <Mono x={12} y={208}>
-        ĐỔI TRỰC TUYẾN · LẦN CHẠM SAU MỞ B
+        {t("ĐỔI TRỰC TUYẾN · LẦN CHẠM SAU MỞ B", "CHANGE ONLINE · NEXT TAP OPENS B")}
       </Mono>
     </Frame>
   );
 }
 
-function PinInsert() {
+function PinInsert({ t }: Labels) {
   return (
-    <Frame label="Phiếu kích hoạt minh họa: mã thẻ công khai và mã PIN được che, giữ riêng tư.">
+    <Frame label={t("Phiếu kích hoạt minh họa: mã thẻ công khai và mã PIN được che, giữ riêng tư.", "Illustrated activation slip: a public card ID and a hidden PIN to keep private.")}>
       <rect x={40} y={22} width={240} height={168} rx={6} fill="#efede6" />
       <rect x={40} y={22} width={240} height={30} rx={6} fill="#e2dfd5" />
       <Mono x={56} y={41} fill="#3b3d42" size={9}>
-        PHIẾU KÍCH HOẠT · MINH HỌA
+        {t("PHIẾU KÍCH HOẠT · MINH HỌA", "ACTIVATION SLIP · EXAMPLE")}
       </Mono>
       <Mono x={56} y={78} fill="#5b5e65" size={8}>
-        MÃ THẺ (CÔNG KHAI)
+        {t("MÃ THẺ (CÔNG KHAI)", "CARD ID (PUBLIC)")}
       </Mono>
       <text x={56} y={100} fontSize={20} fontWeight={600} letterSpacing={3} fill="#111214" className="font-mono">
         8X92AZ
       </text>
       <path d="M56 116 H264" stroke="#c9c5b8" strokeDasharray="3 3" />
       <Mono x={56} y={136} fill="#5b5e65" size={8}>
-        MÃ PIN (GIỮ RIÊNG TƯ)
+        {t("MÃ PIN (GIỮ RIÊNG TƯ)", "PIN (KEEP PRIVATE)")}
       </Mono>
       <text x={56} y={160} fontSize={20} letterSpacing={6} fill="#111214" className="font-mono">
         • • • • • •
@@ -332,50 +345,50 @@ function PinInsert() {
       <path d="M236 134 v-7 a8 8 0 0 1 16 0 v7" stroke="#111214" strokeWidth={3} />
       <circle cx={244} cy={150} r={3} fill={C.gold} />
       <Mono x={40} y={212}>
-        PIN KHÔNG IN TRÊN THẺ HAY MÃ QR
+        {t("PIN KHÔNG IN TRÊN THẺ HAY MÃ QR", "PIN IS NOT ON THE CARD OR QR CODE")}
       </Mono>
     </Frame>
   );
 }
 
-function LostScreen() {
+function LostScreen({ t }: Labels) {
   return (
-    <Frame label="Trang báo mất trên điện thoại người nhặt: chỉ có lời nhắn và nút gọi, không có định vị.">
+    <Frame label={t("Trang báo mất trên điện thoại người nhặt: chỉ có lời nhắn và nút gọi, không có định vị.", "The lost page on the finder's phone: only a note and a call button, no location.")}>
       <rect x={86} y={8} width={148} height={208} rx={22} fill={C.surface} stroke={C.faint} strokeWidth={1.5} />
       <rect x={96} y={22} width={128} height={182} rx={12} fill={C.bg} />
       <rect x={96} y={22} width={128} height={4} rx={2} fill={C.red} />
       <circle cx={160} cy={62} r={16} stroke={C.red} strokeWidth={1.5} />
       <path d="M160 53 V64 M160 69 V71" stroke={C.red} strokeWidth={2} strokeLinecap="round" />
       <Sans x={160} y={100} anchor="middle" size={10.5}>
-        Thẻ này đang được
+        {t("Thẻ này đang được", "This card has been")}
       </Sans>
       <Sans x={160} y={114} anchor="middle" size={10.5}>
-        báo mất
+        {t("báo mất", "reported lost")}
       </Sans>
       <rect x={110} y={126} width={100} height={4} rx={2} fill={C.faint} />
       <rect x={118} y={136} width={84} height={4} rx={2} fill={C.faint} />
       <rect x={106} y={160} width={108} height={30} rx={8} fill="#c42b2b" />
       <Sans x={160} y={179} anchor="middle" size={10} fill="#ffffff">
-        Gọi cho chủ thẻ
+        {t("Gọi cho chủ thẻ", "Call the owner")}
       </Sans>
       <Mono x={244} y={60}>
-        KHÔNG GPS
+        {t("KHÔNG GPS", "NO GPS")}
       </Mono>
       <Mono x={244} y={76}>
-        KHÔNG NỘI DUNG CŨ
+        {t("KHÔNG NỘI DUNG CŨ", "NO OLD CONTENT")}
       </Mono>
     </Frame>
   );
 }
 
-function Handover() {
+function Handover({ t }: Labels) {
   const steps = [
-    { x: 16, title: "Xóa nội dung", sub: "XÁC NHẬN BẰNG PIN" },
-    { x: 118, title: "Đặt PIN tạm", sub: "TRAO RIÊNG TƯ" },
-    { x: 220, title: "Người nhận", sub: "ĐỔI PIN NGAY" },
+    { x: 16, title: t("Xóa nội dung", "Erase"), sub: t("XÁC NHẬN BẰNG PIN", "CONFIRM WITH PIN") },
+    { x: 118, title: t("Đặt PIN tạm", "New PIN"), sub: t("TRAO RIÊNG TƯ", "SHARE PRIVATELY") },
+    { x: 220, title: t("Người nhận", "Recipient"), sub: t("ĐỔI PIN NGAY", "CHANGES PIN") },
   ] as const;
   return (
-    <Frame label="Chuyển giao thẻ: xóa nội dung, đặt PIN tạm, người nhận đổi PIN ngay.">
+    <Frame label={t("Chuyển giao thẻ: xóa nội dung, đặt PIN tạm, người nhận đổi PIN ngay.", "Handing over the card: erase the content, set a temporary PIN, the recipient changes the PIN.")}>
       <path d="M100 96 H118 M202 96 H220" stroke={C.gold} strokeWidth={1.5} />
       {steps.map((s, i) => (
         <g key={s.title}>
@@ -394,31 +407,41 @@ function Handover() {
       <circle cx={109} cy={96} r={3.5} fill={C.bg} stroke={C.gold} strokeWidth={1.3} />
       <circle cx={211} cy={96} r={3.5} fill={C.bg} stroke={C.gold} strokeWidth={1.3} />
       <Mono x={16} y={176}>
-        XÓA NỘI DUNG ĐĂNG XUẤT MỌI PHIÊN
+        {t("XÓA NỘI DUNG ĐĂNG XUẤT MỌI PHIÊN", "ERASING SIGNS OUT EVERY SESSION")}
       </Mono>
     </Frame>
   );
 }
 
 const ACTIVATION = ["Chạm hoặc\nquét thẻ", "Mã thẻ\nvà PIN", "Chọn và\nxem trước", "Lưu để\nkích hoạt"] as const;
+const ACTIVATION_EN = ["Tap or scan\nthe card", "Card ID\nand PIN", "Choose and\npreview", "Save to\nactivate"] as const;
 
-export function DocIllustrationView({ id }: { id: DocIllustration }) {
+export function DocIllustrationView({ id, locale }: { id: DocIllustration; locale: Locale }) {
+  const t = translator(locale);
   switch (id) {
     case "iphone":
-      return <IphoneTap />;
+      return <IphoneTap t={t} />;
     case "android":
-      return <AndroidTap />;
+      return <AndroidTap t={t} />;
     case "qr":
-      return <QrScan />;
+      return <QrScan t={t} />;
     case "activation":
-      return <Flow steps={ACTIVATION} label="Kích hoạt lần đầu: chạm thẻ, nhập mã thẻ và PIN, chọn và xem trước nội dung, lưu để kích hoạt." />;
+      return (
+        <Flow
+          steps={t<readonly string[]>(ACTIVATION, ACTIVATION_EN)}
+          label={t(
+            "Kích hoạt lần đầu: chạm thẻ, nhập mã thẻ và PIN, chọn và xem trước nội dung, lưu để kích hoạt.",
+            "First activation: tap the card, enter the card ID and PIN, choose and preview the content, save to activate.",
+          )}
+        />
+      );
     case "redirect":
-      return <Redirect />;
+      return <Redirect t={t} />;
     case "pin":
-      return <PinInsert />;
+      return <PinInsert t={t} />;
     case "lost":
-      return <LostScreen />;
+      return <LostScreen t={t} />;
     case "handover":
-      return <Handover />;
+      return <Handover t={t} />;
   }
 }
